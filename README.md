@@ -2,9 +2,11 @@
 
 An interactive 3D globe for non-science majors. Students watch the magnetic flux patches at the top of Earth's core and test how those patches move the north magnetic pole and grow the South Atlantic Anomaly. The idea students take away: **the magnetic field at Earth's surface is a blurred shadow of the patches at the top of the core.**
 
-Built from published geomagnetic field models (IGRF-14 now; CHAOS-8 planned).
+Built from published geomagnetic field models: CHAOS-8.7 for the globe, IGRF-14 for the data check.
 
-**Status:** early development. The data check is done; the three.js globe and its two modules are next. First classroom trial: CHM 1020 (chemistry for non-science majors), Daytona State College, Spring 2027.
+**Status:** prototype 0.1. The globe runs in explore mode (two views, a year slider from 1999 to mid-2026, the north pole's track); the two guided modules are next. First classroom trial: CHM 1020 (chemistry for non-science majors), Daytona State College, Spring 2027.
+
+**Try it:** https://neogio73.github.io/core-shadows/ (once GitHub Pages is turned on for the `docs/` folder).
 
 ## The two modules
 
@@ -41,28 +43,50 @@ Other results:
 - Dip-pole positions are on a geocentric sphere; official positions are geodetic, so they differ by a few kilometers.
 - The 32 µT edge of the weak region is a chosen threshold, not an official one.
 
-## Run it
+## The globe
+
+`docs/index.html` is a single page built with three.js (bundled in `docs/vendor/`, MIT license). It loads the CHAOS-8.7 Gauss coefficients to degree 13 for every quarter year from 1999.0 to 2026.5 and computes the field itself in the browser, so the data files stay small (about 190 KB in all).
+
+- **Earth's surface:** field strength in µT, with the north dip pole and its track.
+- **Top of the core:** radial field at the core–mantle boundary (3485 km radius) in µT, under a see-through Earth, with a dashed line from the surface pole down to the core.
+
+To run it on your own computer, serve the `docs/` folder (pages loaded straight from disk cannot read their data files):
+
+```
+cd docs
+python -m http.server 8000
+```
+
+then open http://localhost:8000. Add `?view=core&year=2010` to the address to open a given view and year.
+
+CHAOS-8.7 and IGRF-14 put the north dip pole within 1.4–6.2 km of each other in 2000–2026.
+
+## Run the scripts
 
 ```
 pip install -r requirements.txt
-python scripts/data_check.py
+python scripts/data_check.py       # IGRF-14 check: data/*.csv and figures/
+python scripts/build_web_data.py   # CHAOS-8.7 data for the globe: docs/data/*.json and data/pole_track_chaos.csv
 ```
 
-Takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient file, so no download is needed.
+Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient file; the CHAOS-8.7 core file is in `data/raw/`.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `scripts/data_check.py` | Field calculations and check figures |
+| `docs/` | The globe (GitHub Pages site): `index.html`, its data in `docs/data/`, three.js in `docs/vendor/` |
+| `scripts/data_check.py` | IGRF-14 field calculations and check figures |
+| `scripts/build_web_data.py`, `scripts/geofield.py` | Build the globe's data from CHAOS-8.7 |
+| `data/raw/CHAOS-8.7_core.shc` | CHAOS-8.7 core field model (DTU Space, CC BY 4.0) |
+| `data/pole_track_chaos.csv` | North and south dip poles every quarter year, 1999–2026.5, from CHAOS-8.7 |
 | `data/pole_track.csv` | North dip pole latitude, longitude and yearly distance, 1990–2030 |
 | `data/core_and_saa_metrics.csv` | Lobe strengths and positions, reversed flux area, weak-region minimum and area, 1990–2030 |
 | `figures/` | Check figures |
 
 ## Planned
 
-- CHAOS-8 coefficients in place of IGRF-14 for the classroom version.
-- The three.js globe, with linked core and surface views and a time slider.
+- Module 1 (the pole, guided) and Module 2 (the South Atlantic Anomaly, on your own), each with a numbered procedure beside the globe.
 - A graphics fallback for older devices, following the opening page of the *Daughter* game (NeoGio73/CHM1025, `daughter/`).
 
 ## Data sources
@@ -71,7 +95,10 @@ Takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient file
 - Beggan, C., et al. (2026). International geomagnetic reference field: the fourteenth generation. *Earth, Planets and Space* 78, 127. https://doi.org/10.1186/s40623-025-02360-0
 - Finlay, C. C., Kloss, C., Gillet, N. (2025). Core field changes from eleven years of Swarm satellite observations. *Physics of the Earth and Planetary Interiors*.
 - Livermore, P. W., Finlay, C. C., Bayliff, M. (2020). Recent north magnetic pole acceleration towards Siberia caused by flux lobe elongation. *Nature Geoscience* 13, 387–391. https://doi.org/10.1038/s41561-020-0570-9
+- CHAOS-8.7 core field model, DTU Space (CC BY 4.0), from https://www.spacecenter.dk/files/magnetic-models/CHAOS-8/ . Method: Finlay, C. C., et al. (2020). The CHAOS-7 geomagnetic field model and observed changes in the South Atlantic Anomaly. *Earth, Planets and Space* 72, 156. https://doi.org/10.1186/s40623-020-01252-9
+- Natural Earth 1:110m coastlines (public domain), https://www.naturalearthdata.com
 - ppigrf (Python package, version 2.2), used for the IGRF-14 coefficient file.
+- three.js 0.170 (MIT license), bundled in `docs/vendor/`.
 
 ## License
 

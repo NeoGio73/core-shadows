@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core Shadows — Earth's magnetic field from the core up</title>
+<style>
+  :root { --bg: #0b0f17; --panel: rgba(18, 24, 36, 0.92); --ink: #e8edf5; --quiet: #9aa6b8; --accent: #f2b134; --line: #2a3446; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #scene { position: fixed; inset: 0; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 320px; max-height: calc(100% - 24px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  h1 { font-size: 19px; margin: 0 0 2px; }
+  .sub { color: var(--quiet); margin: 0 0 12px; font-size: 13px; }
+  .label { color: var(--quiet); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin: 12px 0 6px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; padding: 7px 6px; border-radius: 6px; border: 1px solid var(--line); background: #141b28; color: var(--ink); font: inherit; cursor: pointer; }
+  .seg button.on { border-color: var(--accent); background: #2a2414; }
+  .yearrow { display: flex; align-items: center; gap: 8px; }
+  #year { font-size: 22px; font-weight: 600; min-width: 64px; font-variant-numeric: tabular-nums; }
+  #play { width: 36px; height: 32px; border-radius: 6px; border: 1px solid var(--line); background: #141b28; color: var(--ink); cursor: pointer; font-size: 15px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+  .readout span:nth-child(odd) { color: var(--quiet); }
+  #legend canvas { width: 100%; height: 12px; border-radius: 3px; display: block; }
+  .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+  #legendCaption { font-size: 12.5px; margin-top: 4px; }
+  .note { font-size: 12px; color: var(--quiet); margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .note a { color: var(--quiet); }
+  #fail { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  @media (max-width: 640px) {
+    #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 46%; border-radius: 10px 10px 0 0; }
+  }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="panel">
+  <h1>Core Shadows</h1>
+  <p class="sub">The field at Earth's surface is a blurred shadow of patches at the top of the core, 2,900 km down.</p>
+
+  <div class="label">View</div>
+  <div class="seg">
+    <button id="vSurface" class="on">Earth's surface</button>
+    <button id="vCore">Top of the core</button>
+  </div>
+
+  <div class="label">Year</div>
+  <div class="yearrow"><span id="year">—</span><button id="play" title="Play / pause">▶</button></div>
+  <input id="slider" type="range" min="0" max="1" step="1" value="0" aria-label="Year">
+
+  <div class="label">North magnetic (dip) pole</div>
+  <div class="readout">
+    <span>Position</span><span id="pos">—</span>
+    <span>Speed</span><span id="speed">—</span>
+  </div>
+
+  <div class="label" id="legendLabel">Field strength</div>
+  <div id="legend"><canvas id="bar" width="256" height="1"></canvas>
+    <div class="ticks"><span id="t0"></span><span id="t1"></span><span id="t2"></span></div>
+    <div id="legendCaption"></div>
+  </div>
+
+  <div class="note">
+    Prototype 0.1 — explore mode. Guided modules come next.<br>
+    Field: CHAOS-8.7 core field model, DTU Space (CC BY 4.0). Coastlines: Natural Earth.
+    Pole positions are on a sphere; official (geodetic) positions differ by a few kilometers.
+  </div>
+</div>
+<div id="fail"><p>This page needs WebGL, which this browser or device does not provide.<br>Try a recent version of Chrome, Edge, Firefox or Safari.</p></div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+const A = 6371.2, RC = 3485.0, CORE = RC / A;
+
+// ---------- data
+const [core, poles, coast] = await Promise.all(
+  ['data/core_field.json', 'data/pole_track.json', 'data/coastlines.json'].map(u => fetch(u).then(r => r.json())));
+const N = core.nmax, T = core.times;
+
+// index of g(n,m) and h(n,m) in a flat coefficient row
+const gi = [], hi = [];
+{ let k = 0;
+  for (let n = 0; n <= N; n++) { gi.push(new Int16Array(N + 1).fill(-1)); hi.push(new Int16Array(N + 1).fill(-1)); }
+  for (let n = 1; n <= N; n++) { gi[n][0] = k++; for (let m = 1; m <= n; m++) { gi[n][m] = k++; hi[n][m] = k++; } } }
+
+function coeffsAt(i) { return core.coeffs[i]; }
+
+// ---------- grid and Legendre functions (Schmidt semi-normalized), precomputed per latitude row
+const NLON = 361, NLAT = 181;               // 1-degree grid; row 0 = 90°S, column 0 = 180°W
+const lats = Float64Array.from({ length: NLAT }, (_, j) => -90 + j);
+const lons = Float64Array.from({ length: NLON }, (_, i) => -180 + i);
+function legendre(theta) {
+  const c = Math.cos(theta), s = Math.sin(theta);
+  const P = Array.from({ length: N + 1 }, () => new Float64Array(N + 1));
+  P[0][0] = 1;
+  for (let n = 1; n <= N; n++) {
+    P[n][n] = n === 1 ? s : Math.sqrt((2 * n - 1) / (2 * n)) * s * P[n - 1][n - 1];
+    for (let m = 0; m < n; m++) {
+      const prev2 = n >= 2 ? Math.sqrt((n - 1) ** 2 - m * m) * P[n - 2][m] : 0;
+      P[n][m] = ((2 * n - 1) * c * P[n - 1][m] - prev2) / Math.sqrt(n * n - m * m);
+    }
+  }
+  return P;
+}
+const rows = Array.from(lats, lat => {
+  const th = (90 - Math.max(-89.9, Math.min(89.9, lat))) * Math.PI / 180, d = 1e-6;
+  const P = legendre(th), Pp = legendre(th + d), Pm = legendre(th - d);
+  const dP = P.map((r, n) => r.map((_, m) => (Pp[n][m] - Pm[n][m]) / (2 * d)));
+  return { P, dP, sin: Math.sin(th) };
+});
+const cosm = [], sinm = [];
+for (let m = 0; m <= N; m++) {
+  cosm.push(Float64Array.from(lons, l => Math.cos(m * l * Math.PI / 180)));
+  sinm.push(Float64Array.from(lons, l => Math.sin(m * l * Math.PI / 180)));
+}
+
+// field on the grid; returns Float32Array of Br (core) or F (surface), in µT
+const out = new Float32Array(NLAT * NLON);
+function computeGrid(c, which) {
+  const r = which === 'core' ? RC : A;
+  const k = Float64Array.from({ length: N + 1 }, (_, n) => (A / r) ** (n + 2));
+  const ar = new Float64Array(N + 1), br = new Float64Array(N + 1);
+  const at = new Float64Array(N + 1), bt = new Float64Array(N + 1);
+  const ap = new Float64Array(N + 1), bp = new Float64Array(N + 1);
+  for (let j = 0; j < NLAT; j++) {
+    const { P, dP, sin } = rows[j];
+    ar.fill(0); br.fill(0); at.fill(0); bt.fill(0); ap.fill(0); bp.fill(0);
+    for (let n = 1; n <= N; n++) for (let m = 0; m <= n; m++) {
+      const g = c[gi[n][m]], h = m ? c[hi[n][m]] : 0;
+      ar[m] += (n + 1) * k[n] * g * P[n][m];  br[m] += (n + 1) * k[n] * h * P[n][m];
+      at[m] -= k[n] * g * dP[n][m];           bt[m] -= k[n] * h * dP[n][m];
+      ap[m] += k[n] * m * g * P[n][m] / sin;  bp[m] += k[n] * m * h * P[n][m] / sin;
+    }
+    for (let i = 0; i < NLON; i++) {
+      let Br = 0, Bt = 0, Bp = 0;
+      for (let m = 0; m <= N; m++) {
+        const cm = cosm[m][i], sm = sinm[m][i];
+        Br += ar[m] * cm + br[m] * sm;
+        if (which !== 'core') { Bt += at[m] * cm + bt[m] * sm; Bp += ap[m] * sm - bp[m] * cm; }
+      }
+      out[j * NLON + i] = which === 'core' ? Br / 1000 : Math.sqrt(Br * Br + Bt * Bt + Bp * Bp) / 1000;
+    }
+  }
+  return out;
+}
+
+// ---------- color maps
+const RDBU = ['053061','2166ac','4393c3','92c5de','d1e5f0','f7f7f7','fddbc7','f4a582','d6604d','b2182b','67001f'];
+const VIRIDIS = ['440154','472c7a','3b518b','2c718e','21908d','27ad81','5cc863','aadc32','fde725'];
+const hex = s => [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+function makeMap(stops) { const c = stops.map(hex); return x => { x = Math.min(1, Math.max(0, x)) * (c.length - 1); const i = Math.min(c.length - 2, Math.floor(x)), f = x - i; return [0, 1, 2].map(q => c[i][q] + f * (c[i + 1][q] - c[i][q])); }; }
+const VIEWS = {
+  surface: { map: makeMap(VIRIDIS), lo: 20, hi: 66, ticks: ['20', '43', '66'], label: "Field strength at Earth's surface",
+             caption: 'µT. The dark region over South America and the South Atlantic is the South Atlantic Anomaly.' },
+  core:    { map: makeMap(RDBU), lo: -800, hi: 800, ticks: ['−800', '0', '+800'], label: 'Radial field at the top of the core',
+             caption: 'µT. Blue: field pointing into the core. Red: pointing out. Blue patches in the south and red in the north are reversed flux.' },
+};
+
+// ---------- scene
+const host = document.getElementById('scene');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { document.getElementById('fail').style.display = 'flex'; throw e; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 1.4; controls.maxDistance = 8; controls.enablePan = false;
+
+// lat/lon -> xyz, matching THREE.SphereGeometry's equirectangular UVs
+function xyz(lat, lon, r = 1) {
+  const u = (lon + 180) / 360, v = (90 - lat) / 180;
+  return new THREE.Vector3(-r * Math.cos(u * 2 * Math.PI) * Math.sin(v * Math.PI), r * Math.cos(v * Math.PI), r * Math.sin(u * 2 * Math.PI) * Math.sin(v * Math.PI));
+}
+function placeCamera(lat, lon, dist) { camera.position.copy(xyz(lat, lon, dist)); controls.update(); }
+
+const pixels = new Uint8Array(NLON * NLAT * 4);
+const tex = new THREE.DataTexture(pixels, NLON, NLAT, THREE.RGBAFormat);
+tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
+const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 96), new THREE.MeshBasicMaterial({ map: tex }));
+scene.add(globe);
+const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32),
+  new THREE.MeshBasicMaterial({ color: 0x8fb3ff, transparent: true, opacity: 0.07, depthWrite: true }));
+shell.renderOrder = 2;   // drawn after the core, so it hides the far side of the outer coastlines but not the core
+scene.add(shell);
+
+function coastGroup(r, color, opacity) {
+  const g = new THREE.Group();
+  for (const line of coast.lines) {
+    const geo = new THREE.BufferGeometry().setFromPoints(line.map(([lo, la]) => xyz(la, lo, r)));
+    g.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity })));
+  }
+  return g;
+}
+const coastSurface = coastGroup(1.001, 0xffffff, 0.75);
+const coastOnShell = coastGroup(1.001, 0x9fb6d9, 0.35);
+const coastOnCore = coastGroup(CORE * 1.002, 0x2b2b2b, 0.55);
+coastOnShell.renderOrder = 3;
+scene.add(coastSurface, coastOnShell, coastOnCore);
+
+// pole track and marker
+const trackMat = new THREE.LineBasicMaterial({ color: 0xf2b134 });
+let track = new THREE.Line(new THREE.BufferGeometry(), trackMat);
+scene.add(track);
+const marker = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf2b134 }));
+scene.add(marker);
+const dropMat = new THREE.LineDashedMaterial({ color: 0xf2b134, dashSize: 0.02, gapSize: 0.015 });
+const drop = new THREE.Line(new THREE.BufferGeometry(), dropMat);
+scene.add(drop);
+
+// ---------- state and UI
+const slider = document.getElementById('slider'), yearEl = document.getElementById('year');
+slider.max = String(T.length - 1);
+let view = 'surface', idx = T.length - 1, playing = false;
+const params = new URLSearchParams(location.search);
+if (params.get('view') === 'core') view = 'core';
+if (params.get('year')) { const y = +params.get('year'); idx = T.reduce((b, t, i) => Math.abs(t - y) < Math.abs(T[b] - y) ? i : b, 0); }
+slider.value = String(idx);
+
+function drawLegend() {
+  const v = VIEWS[view], cv = document.getElementById('bar'), ctx = cv.getContext('2d');
+  const img = ctx.createImageData(256, 1);
+  for (let i = 0; i < 256; i++) { const [r, g, b] = v.map(i / 255); img.data.set([r, g, b, 255], i * 4); }
+  ctx.putImageData(img, 0, 0);
+  ['t0', 't1', 't2'].forEach((id, i) => document.getElementById(id).textContent = v.ticks[i]);
+  document.getElementById('legendLabel').textContent = v.label;
+  document.getElementById('legendCaption').textContent = v.caption;
+}
+
+function fmtLatLon(lat, lon) {
+  return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
+}
+function gcKm(a, b) {
+  const r = Math.PI / 180, p1 = a[0] * r, p2 = b[0] * r, dl = (b[1] - a[1]) * r;
+  return 2 * A * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2));
+}
+
+function update() {
+  const v = VIEWS[view], vals = computeGrid(coeffsAt(idx), view);
+  for (let q = 0; q < vals.length; q++) {
+    const [r, g, b] = v.map((vals[q] - v.lo) / (v.hi - v.lo));
+    pixels[q * 4] = r; pixels[q * 4 + 1] = g; pixels[q * 4 + 2] = b; pixels[q * 4 + 3] = 255;
+  }
+  tex.needsUpdate = true;
+  const isCore = view === 'core';
+  globe.scale.setScalar(isCore ? CORE : 1);
+  shell.visible = isCore; coastOnShell.visible = isCore; coastOnCore.visible = isCore; coastSurface.visible = !isCore;
+
+  // track up to now, on the surface; on the core view it is drawn on the outer shell with a drop line to the core
+  const pts = poles.north.slice(0, idx + 1).map(([la, lo]) => xyz(la, lo, 1.004));
+  track.geometry.dispose(); track.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  const [plat, plon] = poles.north[idx];
+  marker.position.copy(xyz(plat, plon, 1.004));
+  drop.visible = isCore;
+  drop.geometry.dispose(); drop.geometry = new THREE.BufferGeometry().setFromPoints([xyz(plat, plon, 1.0), xyz(plat, plon, CORE * 1.003)]);
+  drop.computeLineDistances();
+
+  yearEl.textContent = T[idx].toFixed(T[idx] % 1 ? 2 : 0);
+  document.getElementById('pos').textContent = fmtLatLon(plat, plon);
+  const j = Math.max(0, idx - 4), dt = T[idx] - T[j];
+  document.getElementById('speed').textContent = dt > 0 ? `${(gcKm(poles.north[j], poles.north[idx]) / dt).toFixed(0)} km/yr (past year)` : '—';
+  document.getElementById('vSurface').classList.toggle('on', !isCore);
+  document.getElementById('vCore').classList.toggle('on', isCore);
+  drawLegend();
+}
+
+slider.addEventListener('input', () => { idx = +slider.value; update(); });
+document.getElementById('vSurface').onclick = () => { view = 'surface'; update(); };
+document.getElementById('vCore').onclick = () => { view = 'core'; update(); };
+const playBtn = document.getElementById('play');
+let lastStep = 0;
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '❚❚' : '▶'; if (playing && idx === T.length - 1) idx = 0; };
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+placeCamera(+(params.get('clat') ?? 55), +(params.get('clon') ?? -95), +(params.get('dist') ?? 3.4));
+update();
+renderer.setAnimationLoop(time => {
+  if (playing && time - lastStep > 120) {
+    lastStep = time; idx = Math.min(T.length - 1, idx + 1); slider.value = String(idx); update();
+    if (idx === T.length - 1) { playing = false; playBtn.textContent = '▶'; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+window.__ready = true;
+</script>
+</body>
+</html>
