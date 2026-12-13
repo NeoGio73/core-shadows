@@ -3,3 +3,4 @@ pandas
 matplotlib
 ppigrf>=2.2
 basemap
+pygeomag

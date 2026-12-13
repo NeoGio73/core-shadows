@@ -82,3 +82,41 @@ peak = track.loc[track.north_speed_km_per_yr.idxmax()]
 print(f"peak north speed: {peak.north_speed_km_per_yr:.1f} km/yr at {peak.year:.2f}")
 for f in ("core_field.json", "pole_track.json"):
     print(f, round((OUT / f).stat().st_size / 1024, 1), "KB")
+
+# ---------------------------------------------------------------- published 2025 forecasts, for Module 1's reveal
+# IGRF-13 (released 2019): its 2025 coefficients are the 2020 model plus five years of predicted change.
+# WMM2020 (released Dec 2019): 2020 coefficients plus five years of its secular variation.
+# Both evaluated exactly like the CHAOS poles (geocentric sphere), so the comparison is like for like.
+import ppigrf, pygeomag  # noqa: E402  (only needed for this part)
+
+igrf13 = SHCModel(Path(ppigrf.__file__).with_name("IGRF13.shc"))
+g13, h13 = igrf13.at(2025.0, 13)
+
+wmm = Path(pygeomag.__file__).parent / "wmm" / "WMM_2020.COF"
+gw = np.zeros((13, 13)); hw = np.zeros((13, 13))
+for line in wmm.read_text().splitlines()[1:]:
+    p = line.split()
+    if len(p) < 6 or not p[0].isdigit():
+        continue
+    n, m = int(p[0]), int(p[1])
+    gw[n, m] = float(p[2]) + 5 * float(p[4])
+    hw[n, m] = float(p[3]) + 5 * float(p[5])
+
+actual = dict(zip(times.tolist(), north))
+fc = {
+    "start": {"label": "North dip pole, 2020.0 (CHAOS-8.7)", "pos": actual[2020.0]},
+    "actual": {"label": "North dip pole, 2025.0 (CHAOS-8.7)", "pos": actual[2025.0]},
+    "forecasts": [
+        {"label": "IGRF-13 forecast (made 2019)", "pos": dip_pole(g13, h13)},
+        {"label": "World Magnetic Model 2020 forecast (made 2019)", "pos": dip_pole(gw, hw)},
+    ],
+}
+for f in fc["forecasts"]:
+    f["pos"] = [round(f["pos"][0], 3), round(f["pos"][1], 3)]
+    f["km_from_actual"] = round(float(great_circle_km(*f["pos"], *fc["actual"]["pos"])), 1)
+for k in ("start", "actual"):
+    fc[k]["pos"] = [round(fc[k]["pos"][0], 3), round(fc[k]["pos"][1], 3)]
+(OUT / "forecasts.json").write_text(json.dumps(fc, indent=1))
+print("2020 -> 2025 actual distance:", round(float(great_circle_km(*fc["start"]["pos"], *fc["actual"]["pos"])), 1), "km")
+for f in fc["forecasts"]:
+    print(f["label"], f["pos"], f["km_from_actual"], "km from actual 2025")
