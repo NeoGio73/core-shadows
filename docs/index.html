@@ -58,6 +58,7 @@
 <div id="scene"></div>
 <div id="panel">
   <h1>Core Shadows</h1>
+  <p class="warn" id="iframeNote" hidden>Inside D2L your progress may not be saved. <a id="newTab" target="_blank" rel="noopener" style="color:var(--accent)">Open in a new tab</a> for the best view.</p>
   <p class="sub">The field at Earth's surface is a blurred shadow of patches at the top of the core, 2,900 km down.</p>
 
   <div class="seg" id="modes">
@@ -109,7 +110,7 @@
     <div class="label">Module 2 — The weak spot over the South Atlantic</div>
     <ol class="steps">
       <li id="u1"><span class="num">1</span><div class="stepbody">
-        <p>On <b>Earth's surface</b>, play from 1999 to 2025 (or drag the slider). Watch the dark region over South America and the South Atlantic: the <b>South Atlantic Anomaly</b>, where the field is weakest. The purple dot marks its center.</p>
+        <p>On <b>Earth's surface</b>, play from 1999 to 2025 (or drag the slider). Watch the dark region over South America and the South Atlantic: the <b>South Atlantic Anomaly</b>, where the field is weakest. The purple dot marks its center, and the purple line outlines where the field is below 32 µT.</p>
       </div></li>
       <li id="u2"><span class="num">2</span><div class="stepbody">
         <p>Use the numbers under <b>Weak spot</b> below. From 1999 to 2025, the weak spot…</p>
@@ -170,6 +171,14 @@
     Field: CHAOS-8.7 core field model, DTU Space (CC BY 4.0); forecasts: IGRF-13 and World Magnetic Model 2020. Weak spot: where the surface field is below 32 µT.
     Coastlines: Natural Earth. Pole positions are on a sphere; official (geodetic) positions differ by a few kilometers.
   </div>
+  <details id="instr" class="note">
+    <summary style="cursor:pointer">Instructor: check a completion code</summary>
+    <p class="hint">Type the student's D2L username and the code they submitted. Codes from the last 365 days are checked.</p>
+    <input type="text" id="chkUser" placeholder="D2L username" autocomplete="off" spellcheck="false">
+    <input type="text" id="chkCode" placeholder="CS-XXXX-XXXX" autocomplete="off" spellcheck="false" style="margin-top:6px">
+    <button class="btn" id="chkGo" style="margin-top:6px">Check</button>
+    <p class="hint" id="chkOut"></p>
+  </details>
 </div>
 <div id="fail"><p>This page needs WebGL, which this browser or device does not provide.<br>Try a recent version of Chrome, Edge, Firefox or Safari.</p></div>
 
@@ -321,6 +330,23 @@ function latlon(p) {
   let u = Math.atan2(p.z, -p.x) / (2 * Math.PI); if (u < 0) u += 1;
   return [lat, u * 360 - 180];
 }
+// Keep the globe in the part of the screen the panel leaves free: beside it on wide screens, above it on phones.
+let fitDist = 3.4;
+function layout() {
+  const w = innerWidth, h = innerHeight, phone = matchMedia('(max-width: 640px)').matches;
+  const pw = phone ? 0 : Math.min(364, w * 0.45), ph = phone ? Math.round(h * 0.5) : 0;
+  const fw = w + pw, fh = h + ph;
+  camera.aspect = fw / fh;
+  camera.setViewOffset(fw, fh, 0, ph, w, h);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  const t = Math.tan(camera.fov * Math.PI / 360) / (fh / 2);
+  const half = Math.min((w - pw) / 2, (h - ph) / 2) * t;
+  fitDist = Math.max(2.2, 1.06 / Math.sin(Math.atan(half)));
+  controls.maxDistance = Math.max(8, fitDist * 1.6);
+}
+layout();
+const OVERVIEW = () => fitDist;
 function placeCamera(lat, lon, dist) { camera.position.copy(xyz(lat, lon, dist)); controls.target.set(0, 0, 0); controls.update(); }
 
 const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), new THREE.MeshBasicMaterial());
@@ -354,6 +380,25 @@ scene.add(saaTrack);
 const saaDot = dot(0xc58bff); scene.add(saaDot);
 const tapDot = dot(0x46d1ff); tapDot.visible = false; scene.add(tapDot);
 const allDots = [marker, youDot, ...fcDots, saaDot, tapDot];
+const outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xc58bff, transparent: true, opacity: 0.9 }));
+scene.add(outline);
+// the 32 uT line around the weak spot, traced on the surface grid (marching squares)
+function traceOutline(vals, level) {
+  const { nlat, nlon, step } = G, pts = [];
+  const P = (j, i) => xyz(-90 + j * step, -180 + i * step, 1.0012);
+  const lerp = (a, b, fa, fb) => a.clone().lerp(b, (level - fa) / (fb - fa));
+  for (let j = 0; j < nlat - 1; j++) for (let i = 0; i < nlon - 1; i++) {
+    const v00 = vals[j * nlon + i], v01 = vals[j * nlon + i + 1], v10 = vals[(j + 1) * nlon + i], v11 = vals[(j + 1) * nlon + i + 1];
+    if (Math.min(v00, v01, v10, v11) >= level || Math.max(v00, v01, v10, v11) < level) continue;
+    const e = [];
+    if ((v00 < level) !== (v01 < level)) e.push(lerp(P(j, i), P(j, i + 1), v00, v01));
+    if ((v01 < level) !== (v11 < level)) e.push(lerp(P(j, i + 1), P(j + 1, i + 1), v01, v11));
+    if ((v11 < level) !== (v10 < level)) e.push(lerp(P(j + 1, i + 1), P(j + 1, i), v11, v10));
+    if ((v10 < level) !== (v00 < level)) e.push(lerp(P(j + 1, i), P(j, i), v10, v00));
+    for (let k = 0; k + 1 < e.length; k += 2) pts.push(e[k], e[k + 1]);
+  }
+  outline.geometry.dispose(); outline.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+}
 
 // ---------- state
 const slider = $('slider');
@@ -419,7 +464,8 @@ function draw() {
   // north pole marker belongs to Explore and Module 1; the weak spot's to Explore and Module 2
   marker.visible = track.visible = mode !== 'm2';
   drop.visible = isCore && mode !== 'm2';
-  saaDot.visible = saaTrack.visible = !isCore && mode !== 'm1';
+  saaDot.visible = saaTrack.visible = outline.visible = !isCore && mode !== 'm1';
+  if (outline.visible) traceOutline(vals, saa.threshold_uT);
   const [slat, slon, smin] = saa.min[idx];
   saaDot.position.copy(xyz(slat, slon, 1.0015));
   saaTrack.geometry.dispose(); saaTrack.geometry = new THREE.BufferGeometry().setFromPoints(saa.min.slice(0, idx + 1).map(([la, lo]) => xyz(la, lo, 1.0015)));
@@ -567,8 +613,8 @@ function setMode(m) {
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   $('m1').hidden = m !== 'm1'; $('m2').hidden = m !== 'm2';
   $('exploreInfo').hidden = m !== 'explore'; $('saaInfo').hidden = m === 'm1';
-  if (m === 'm1') { if (!revealed()) { idx = Math.min(idx, I2020); if (m1.done.indexOf(false) <= 1) idx = T.indexOf(1999); } placeCamera(55, -95, 3.4); }
-  if (m === 'm2') { if (!m2.done[0]) { idx = 0; view = 'surface'; } placeCamera(-25, -30, 3.4); }
+  if (m === 'm1') { if (!revealed()) { idx = Math.min(idx, I2020); if (m1.done.indexOf(false) <= 1) idx = T.indexOf(1999); } placeCamera(55, -95, OVERVIEW()); }
+  if (m === 'm2') { if (!m2.done[0]) { idx = 0; view = 'surface'; } placeCamera(-25, -30, OVERVIEW()); }
   stepState(); draw();
 }
 document.querySelectorAll('#modes button').forEach(b => b.onclick = () => !b.disabled && setMode(b.dataset.mode));
@@ -577,7 +623,7 @@ $('vSurface').onclick = () => { view = 'surface'; draw(); };
 $('vCore').onclick = () => { view = 'core'; draw(); };
 const playBtn = $('play');
 playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '❚❚' : '▶'; if (playing && idx >= maxIdx()) idx = 0; };
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', layout);
 
 // ---------- benchmark (Auto)
 const frameTimes = []; let measuring = false;
@@ -599,7 +645,7 @@ const status = () => { $('gfx').textContent = `${TIERS[tierKey].label}${S.tier =
 
 // ---------- start
 setTier(params.get('tier') && TIERS[params.get('tier')] ? (S.tier = params.get('tier')) : (S.tier !== 'auto' && TIERS[S.tier] ? S.tier : 'medium'));
-placeCamera(+(params.get('clat') ?? 55), +(params.get('clon') ?? -95), +(params.get('dist') ?? 3.4));
+placeCamera(+(params.get('clat') ?? 55), +(params.get('clon') ?? -95), +(params.get('dist') ?? OVERVIEW()));
 setMode(params.get('mode') === 'm1' ? 'm1' : 'explore');
 if (m1.fc) setForecast(...m1.fc);
 if (S.tier === 'auto') benchmark(); else status();
@@ -620,6 +666,19 @@ renderer.setAnimationLoop(time => {
   controls.update();
   renderer.render(scene, camera);
 });
+const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+$('iframeNote').hidden = !inIframe; $('newTab').href = location.href.split('#')[0];
+$('chkGo').onclick = () => {
+  const u = normalizeUser($('chkUser').value), code = $('chkCode').value.trim().toUpperCase().replace(/\s+/g, '');
+  if (u.length < 2 || !code) { $('chkOut').textContent = 'Type a username and a code.'; return; }
+  const d = new Date();
+  for (let k = 0; k < 366; k++, d.setDate(d.getDate() - 1)) {
+    if (certCode(CONFIG.codePrefix, CONFIG.codeSecret, u, CONFIG.points, dayKey(d)) === code) {
+      $('chkOut').textContent = `Valid: ${u} finished both modules on ${dayKey(d)} (${CONFIG.points} points).`; return;
+    }
+  }
+  $('chkOut').textContent = `Not valid for ${u}. Check the spelling of the username, and that the code starts with ${CONFIG.codePrefix}-.`;
+};
 window.__screen = (lat, lon, r = 1) => { const v = xyz(lat, lon, r).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };  // used by the automated test
 window.__ready = true;
 </script>

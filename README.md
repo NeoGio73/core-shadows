@@ -15,6 +15,10 @@ Built from published geomagnetic field models: CHAOS-8.7 for the globe, IGRF-14 
 
 Each module has a numbered procedure beside the 3D view; a step's number turns green when it is done. Finishing both gives a completion code (prefix CS) tied to the student's D2L username and the day, made the same way as the codes in the CHM 1025 games. Progress is saved in the browser where storage is allowed.
 
+To check a code, open the page's **Instructor: check a completion code** section (at the bottom of the panel), type the student's D2L username and the code; codes from the last 365 days are checked. Inside a D2L frame the page offers **Open in a new tab**, since D2L can block the storage that saves progress.
+
+In Module 2 a purple line outlines the weak spot (surface field below 32 µT). The globe sits in the part of the screen that the panel leaves free: beside the panel on computers and tablets, above it on phones.
+
 Graphics: Auto measures the device and picks High, Medium or Low, and steps down if playback stays slow; Low computes the field on a 2° grid. Add `?tier=low` to the address to force a setting.
 
 ## Data check (December 13, 2026)
