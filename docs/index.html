@@ -44,6 +44,7 @@
   table.res { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; font-variant-numeric: tabular-nums; }
   table.res td { padding: 3px 0; border-bottom: 1px solid var(--line); }
   table.res td:last-child { text-align: right; white-space: nowrap; }
+  select { background: #0f1520; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
   .code { font: 600 22px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.06em; color: var(--accent); margin: 6px 0; }
   .warn { font-size: 12px; color: #ffb3a7; }
   #gfx { font-size: 12px; color: var(--quiet); margin-top: 4px; }
@@ -62,7 +63,7 @@
   <div class="seg" id="modes">
     <button data-mode="explore" class="on">Explore</button>
     <button data-mode="m1" title="Module 1: The pole">Module 1</button>
-    <button data-mode="m2" disabled title="Module 2: The weak spot (coming next)">Module 2</button>
+    <button data-mode="m2" title="Module 2: The weak spot">Module 2</button>
   </div>
 
   <div class="label">View</div>
@@ -100,22 +101,59 @@
         <div id="results" hidden></div>
       </div></li>
     </ol>
-    <div id="codeBox" hidden>
-      <div class="label">Completion code</div>
-      <p class="hint">Type your D2L username (the one you sign in with, not your email).</p>
-      <input type="text" id="d2l" autocomplete="off" spellcheck="false">
-      <button class="btn" id="d2lGo" style="margin-top:6px">Show my code</button>
-      <div id="codeOut"></div>
-      <p class="warn" id="codeWarn">Test build: this module's code is not registered in the instructor's checker yet.</p>
-      <button class="btn" id="restart" style="margin-top:6px">Start Module 1 over</button>
-    </div>
+    <p class="hint" id="m1Next" hidden>Module 1 is done. Module 2 is next: press <b>Module 2</b> at the top.</p>
+    <button class="btn" id="restart1" style="margin-top:6px">Start Module 1 over</button>
   </div>
+
+  <div id="m2" hidden>
+    <div class="label">Module 2 — The weak spot over the South Atlantic</div>
+    <ol class="steps">
+      <li id="u1"><span class="num">1</span><div class="stepbody">
+        <p>On <b>Earth's surface</b>, play from 1999 to 2025 (or drag the slider). Watch the dark region over South America and the South Atlantic: the <b>South Atlantic Anomaly</b>, where the field is weakest. The purple dot marks its center.</p>
+      </div></li>
+      <li id="u2"><span class="num">2</span><div class="stepbody">
+        <p>Use the numbers under <b>Weak spot</b> below. From 1999 to 2025, the weak spot…</p>
+        <p><select id="q2a"><option value="">choose…</option><option value="grew">grew</option><option value="shrank">shrank</option><option value="same">stayed the same size</option></select>
+        and its center moved
+        <select id="q2b"><option value="">choose…</option><option value="west">west</option><option value="east">east</option><option value="none">nowhere</option></select></p>
+        <button class="btn" id="check2">Check</button> <span class="hint" id="hint2"></span>
+      </div></li>
+      <li id="u3"><span class="num">3</span><div class="stepbody">
+        <p>Switch to <b>Top of the core</b>. In the southern half, the field normally points <i>out</i> of the core (red). Tap a <b>reversed</b> patch, one pointing <i>in</i> (blue), underneath the South Atlantic or southern Africa.</p>
+        <p class="hint" id="hint3b"></p>
+      </div></li>
+      <li id="u4"><span class="num">4</span><div class="stepbody">
+        <p>In one or two sentences: how do those reversed patches deep below make the field weak at the surface above them?</p>
+        <textarea id="ans4" placeholder="Type your answer…"></textarea>
+        <button class="btn" id="save4">Save answer</button> <span class="hint" id="hint4"></span>
+      </div></li>
+    </ol>
+    <button class="btn" id="restart2" style="margin-top:6px">Start Module 2 over</button>
+  </div>
+
+  <div id="codeBox" hidden>
+    <div class="label">Completion code</div>
+    <p class="hint">You finished both modules. Type your D2L username (the one you sign in with, not your email).</p>
+    <input type="text" id="d2l" autocomplete="off" spellcheck="false">
+    <button class="btn" id="d2lGo" style="margin-top:6px">Show my code</button>
+    <div id="codeOut"></div>
+    <p class="warn" id="codeWarn">Test build: this code is not registered in the instructor's checker yet.</p>
+  </div>
+  <p class="hint" id="codeTodo" hidden></p>
 
   <div id="exploreInfo">
     <div class="label">North magnetic (dip) pole</div>
     <div class="readout">
       <span>Position</span><span id="pos">—</span>
       <span>Speed</span><span id="speed">—</span>
+    </div>
+  </div>
+  <div id="saaInfo">
+    <div class="label">Weak spot (field below 32 <span style="text-transform:none">µT</span>)</div>
+    <div class="readout">
+      <span>Size</span><span id="saaArea">—</span>
+      <span>Center</span><span id="saaPos">—</span>
+      <span>Weakest field</span><span id="saaMin">—</span>
     </div>
   </div>
 
@@ -129,7 +167,7 @@
   <div id="gfx">Checking graphics…</div>
 
   <div class="note">
-    Field: CHAOS-8.7 core field model, DTU Space (CC BY 4.0); forecasts: IGRF-13 and World Magnetic Model 2020.
+    Field: CHAOS-8.7 core field model, DTU Space (CC BY 4.0); forecasts: IGRF-13 and World Magnetic Model 2020. Weak spot: where the surface field is below 32 µT.
     Coastlines: Natural Earth. Pole positions are on a sphere; official (geodetic) positions differ by a few kilometers.
   </div>
 </div>
@@ -144,7 +182,7 @@ const CONFIG = {
   codePrefix: 'CS',
   codeSecret: '0B45lC9H8tBOADbYWBIKfIc7',  // ships in the public page, like the other games; add CS + this secret to the private checker
   codeRegistered: false,                   // true once CS and this secret are in the instructor's checker (hides the warning)
-  points: 2,                               // extra-credit points for finishing Module 1 (amount still to be set)
+  points: 2,                               // extra-credit points for finishing both modules (amount still to be set)
 };
 
 const A = 6371.2, RC = 3485.0, CORE = RC / A;
@@ -157,13 +195,16 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } },
   set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch (e) { /* memory only */ } },
 };
-const S = Object.assign({ tier: 'auto', m1: { done: [false, false, false, false, false], ans3: '', fc: null, seen: {} } },
+const NEW_M1 = () => ({ done: [false, false, false, false, false], ans3: '', fc: null, seen: {} });
+const NEW_M2 = () => ({ done: [false, false, false, false], q2: ['', ''], tap: null, ans4: '', seen: {} });
+const S = Object.assign({ tier: 'auto', m1: NEW_M1(), m2: NEW_M2() },
   params.has('fresh') ? {} : (store.get() || {}));
+if (!S.m2) S.m2 = NEW_M2();
 const save = () => store.set(S);
 
 // ---------- data
-const [core, poles, coast, fc] = await Promise.all(
-  ['data/core_field.json', 'data/pole_track.json', 'data/coastlines.json', 'data/forecasts.json'].map(u => fetch(u).then(r => r.json())));
+const [core, poles, coast, fc, saa] = await Promise.all(
+  ['data/core_field.json', 'data/pole_track.json', 'data/coastlines.json', 'data/forecasts.json', 'data/saa_track.json'].map(u => fetch(u).then(r => r.json())));
 const N = core.nmax, T = core.times;
 const I2020 = T.indexOf(2020), I2025 = T.indexOf(2025);
 
@@ -185,6 +226,13 @@ function legendre(theta) {
     }
   }
   return P;
+}
+function brAt(c, lat, lon, r) {
+  const P = legendre((90 - Math.max(-89.9, Math.min(89.9, lat))) * Math.PI / 180), ph = lon * Math.PI / 180;
+  let Br = 0;
+  for (let n = 1; n <= N; n++) { const k = (A / r) ** (n + 2);
+    for (let m = 0; m <= n; m++) Br += (n + 1) * k * (c[gi[n][m]] * Math.cos(m * ph) + (m ? c[hi[n][m]] * Math.sin(m * ph) : 0)) * P[n][m]; }
+  return Br / 1000;
 }
 let G = null;   // grid: { step, nlat, nlon, rows, cosm, sinm, out, pixels, tex }
 function makeGrid(step) {
@@ -301,14 +349,18 @@ scene.add(drop);
 const youDot = dot(0x46d1ff); youDot.visible = false; scene.add(youDot);
 const FC_COLORS = [0xffffff, 0xff7ad9];
 const fcDots = fc.forecasts.map((f, i) => { const d = dot(FC_COLORS[i]); d.visible = false; d.position.copy(xyz(...f.pos, 1.0015)); scene.add(d); return d; });
-const allDots = [marker, youDot, ...fcDots];
+const saaTrack = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xc58bff }));
+scene.add(saaTrack);
+const saaDot = dot(0xc58bff); scene.add(saaDot);
+const tapDot = dot(0x46d1ff); tapDot.visible = false; scene.add(tapDot);
+const allDots = [marker, youDot, ...fcDots, saaDot, tapDot];
 
 // ---------- state
 const slider = $('slider');
 let mode = 'explore', view = 'surface', idx = T.length - 1, playing = false, tierKey = null;
 if (params.get('view') === 'core') view = 'core';
 if (params.get('year')) { const y = +params.get('year'); idx = T.reduce((b, t, i) => Math.abs(t - y) < Math.abs(T[b] - y) ? i : b, 0); }
-const m1 = S.m1;
+const m1 = S.m1, m2 = S.m2;
 const revealed = () => m1.done[4];
 const maxIdx = () => (mode === 'm1' && !revealed()) ? I2020 : T.length - 1;
 
@@ -364,6 +416,19 @@ function draw() {
   drop.visible = isCore;
   drop.geometry.dispose(); drop.geometry = new THREE.BufferGeometry().setFromPoints([xyz(plat, plon, 1.0), xyz(plat, plon, CORE * 1.003)]);
   drop.computeLineDistances();
+  // north pole marker belongs to Explore and Module 1; the weak spot's to Explore and Module 2
+  marker.visible = track.visible = mode !== 'm2';
+  drop.visible = isCore && mode !== 'm2';
+  saaDot.visible = saaTrack.visible = !isCore && mode !== 'm1';
+  const [slat, slon, smin] = saa.min[idx];
+  saaDot.position.copy(xyz(slat, slon, 1.0015));
+  saaTrack.geometry.dispose(); saaTrack.geometry = new THREE.BufferGeometry().setFromPoints(saa.min.slice(0, idx + 1).map(([la, lo]) => xyz(la, lo, 1.0015)));
+  tapDot.visible = mode === 'm2' && isCore && !!m2.tap;
+  if (m2.tap) tapDot.position.copy(xyz(m2.tap[0], m2.tap[1], CORE * 1.004));
+  const pct = saa.weak_area_pct[idx];
+  $('saaArea').textContent = `${pct.toFixed(1)}% of Earth's surface (${(pct / 100 * saa.earth_area_km2 / 1e6).toFixed(0)} million km²)`;
+  $('saaPos').textContent = fmtLatLon(slat, slon);
+  $('saaMin').textContent = `${smin.toFixed(1)} µT`;
 
   slider.max = String(maxIdx()); slider.value = String(idx);
   $('year').textContent = T[idx].toFixed(T[idx] % 1 ? 2 : 0);
@@ -374,6 +439,7 @@ function draw() {
   $('vSurface').classList.toggle('on', !isCore); $('vCore').classList.toggle('on', isCore);
   drawLegend();
   if (mode === 'm1') checkSteps();
+  if (mode === 'm2') checkSteps2();
 }
 
 // ---------- Module 1
@@ -388,17 +454,61 @@ function stepState() {
   youDot.visible = mode === 'm1' && !!m1.fc && m1.done[2];
   if (m1.fc) youDot.position.copy(xyz(m1.fc[0], m1.fc[1], 1.0015));
   fcDots.forEach(d => d.visible = mode === 'm1' && revealed());
-  $('codeBox').hidden = !revealed();
-  $('codeWarn').hidden = CONFIG.codeRegistered;
+  $('m1Next').hidden = !revealed() || allDone2();
   if (revealed()) showResults();
+  const cur2 = m2.done.indexOf(false);
+  for (let i = 0; i < 4; i++) {
+    const li = $('u' + (i + 1));
+    li.classList.toggle('done', m2.done[i]); li.classList.toggle('current', i === cur2);
+  }
+  const both = revealed() && allDone2();
+  $('codeBox').hidden = !both || mode === 'explore';
+  $('codeWarn').hidden = CONFIG.codeRegistered;
+  const todo = [!revealed() && 'Module 1', !allDone2() && 'Module 2'].filter(Boolean);
+  $('codeTodo').hidden = mode === 'explore' || both || !(revealed() || allDone2());
+  $('codeTodo').textContent = `Finish ${todo.join(' and ')} to get your completion code.`;
 }
-function seen(key) { const s = m1.seen[key] || (m1.seen[key] = { lo: 9999, hi: 0 }); s.lo = Math.min(s.lo, T[idx]); s.hi = Math.max(s.hi, T[idx]); }
+const allDone2 = () => m2.done.every(Boolean);
+function seen(key, M = m1) { const s = M.seen[key] || (M.seen[key] = { lo: 9999, hi: 0 }); s.lo = Math.min(s.lo, T[idx]); s.hi = Math.max(s.hi, T[idx]); }
 function checkSteps() {
   const cur = m1.done.indexOf(false);
   if (cur === 0 && view === 'core') { seen('core'); if (m1.seen.core.lo <= 2000 && m1.seen.core.hi >= 2020) complete(0); }
   else if (cur === 1 && view === 'surface') { seen('surface'); if (m1.seen.surface.lo <= 2000 && m1.seen.surface.hi >= 2020) complete(1); }
 }
 function complete(i) { if (!m1.done[i]) { m1.done[i] = true; save(); stepState(); } }
+function complete2(i) { if (!m2.done[i]) { m2.done[i] = true; save(); stepState(); } }
+
+// ---------- Module 2
+function checkSteps2() {
+  if (m2.done.indexOf(false) === 0 && view === 'surface') { seen('surface', m2); if (m2.seen.surface.lo <= 2000 && m2.seen.surface.hi >= 2025) complete2(0); }
+}
+$('q2a').value = m2.q2[0]; $('q2b').value = m2.q2[1];
+$('check2').onclick = () => {
+  if (!m2.done[0]) { $('hint2').textContent = 'Do step 1 first.'; return; }
+  m2.q2 = [$('q2a').value, $('q2b').value]; save();
+  const ok = [m2.q2[0] === 'grew', m2.q2[1] === 'west'];
+  if (ok[0] && ok[1]) { $('hint2').textContent = `Right. It grew by ${((saa.weak_area_pct[I2025] - saa.weak_area_pct[0]) / 100 * saa.earth_area_km2 / 1e6).toFixed(0)} million km² and drifted west about ${gcKm(saa.min[0], saa.min[I2025]).toFixed(0)} km.`; complete2(1); view = 'core'; draw(); }
+  else $('hint2').textContent = !ok[0] ? 'Not quite. Compare the Size at 1999 and at 2025.' : 'Not quite. Compare the Center longitude at 1999 and at 2025: a larger °W number means farther west.';
+};
+function tapCore(lat, lon) {
+  const br = brAt(core.coeffs[idx], lat, lon, RC);
+  m2.tap = [lat, lon]; save(); draw();
+  const where = lat < -5 && lon > -100 && lon < 60;
+  let msg;
+  if (!where) msg = 'Look in the southern half, under the South Atlantic or southern Africa.';
+  else if (br > 30) msg = `There the field points out of the core (+${br.toFixed(0)} µT, red): the normal direction for the south. Find a blue patch.`;
+  else if (br > -30) msg = `That spot is close to zero (${br.toFixed(0)} µT), on an edge. Tap nearer the middle of a blue patch.`;
+  else { msg = `Yes: there the field points into the core (${br.toFixed(0)} µT), the reverse of normal for the south.`; complete2(2); }
+  $('hint3b').textContent = msg;
+}
+$('ans4').value = m2.ans4;
+$('save4').onclick = () => {
+  if (m2.done.indexOf(false) < 3) { $('hint4').textContent = 'Do the steps above first.'; return; }
+  const words = $('ans4').value.trim().split(/\s+/).filter(Boolean).length;
+  if (words < 8) { $('hint4').textContent = 'Write at least a full sentence (8 words or more).'; return; }
+  m2.ans4 = $('ans4').value.trim(); $('hint4').textContent = 'Saved.'; complete2(3);
+};
+$('restart2').onclick = () => { S.m2 = NEW_M2(); save(); location.reload(); };
 
 $('ans3').value = m1.ans3;
 $('save3').onclick = () => {
@@ -433,11 +543,14 @@ let downAt = null;
 renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
-  if (mode !== 'm1' || m1.done.indexOf(false) !== 3 || view !== 'surface') return;
+  const forecasting = mode === 'm1' && m1.done.indexOf(false) === 3 && view === 'surface';
+  const tapping = mode === 'm2' && m2.done.indexOf(false) === 2 && view === 'core';
+  if (!forecasting && !tapping) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObject(globe)[0];
-  if (hit) setForecast(...latlon(hit.point));
+  if (!hit) return;
+  if (forecasting) setForecast(...latlon(hit.point)); else tapCore(...latlon(hit.point));
 });
 
 $('d2lGo').onclick = () => {
@@ -446,15 +559,17 @@ $('d2lGo').onclick = () => {
   const code = certCode(CONFIG.codePrefix, CONFIG.codeSecret, u, CONFIG.points, dayKey(new Date()));
   $('codeOut').innerHTML = `<p class="hint">Your code for <b>${u}</b>:</p><div class="code">${code}</div><p class="hint">Enter your D2L username and this code in the Core Shadows assignment in D2L.</p>`;
 };
-$('restart').onclick = () => { S.m1 = { done: [false, false, false, false, false], ans3: '', fc: null, seen: {} }; Object.assign(m1, S.m1); save(); location.reload(); };
+$('restart1').onclick = () => { S.m1 = NEW_M1(); save(); location.reload(); };
 
 // ---------- mode, view and time controls
 function setMode(m) {
   mode = m;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  $('m1').hidden = m !== 'm1'; $('exploreInfo').hidden = m === 'm1';
+  $('m1').hidden = m !== 'm1'; $('m2').hidden = m !== 'm2';
+  $('exploreInfo').hidden = m !== 'explore'; $('saaInfo').hidden = m === 'm1';
   if (m === 'm1') { if (!revealed()) { idx = Math.min(idx, I2020); if (m1.done.indexOf(false) <= 1) idx = T.indexOf(1999); } placeCamera(55, -95, 3.4); }
-  marker.visible = true; stepState(); draw();
+  if (m === 'm2') { if (!m2.done[0]) { idx = 0; view = 'surface'; } placeCamera(-25, -30, 3.4); }
+  stepState(); draw();
 }
 document.querySelectorAll('#modes button').forEach(b => b.onclick = () => !b.disabled && setMode(b.dataset.mode));
 slider.addEventListener('input', () => { idx = +slider.value; draw(); });
@@ -505,6 +620,7 @@ renderer.setAnimationLoop(time => {
   controls.update();
   renderer.render(scene, camera);
 });
+window.__screen = (lat, lon, r = 1) => { const v = xyz(lat, lon, r).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };  // used by the automated test
 window.__ready = true;
 </script>
 </body>

@@ -4,16 +4,18 @@ An interactive 3D globe for non-science majors. Students watch the magnetic flux
 
 Built from published geomagnetic field models: CHAOS-8.7 for the globe, IGRF-14 for the data check.
 
-**Status:** prototype 0.1. The globe runs in explore mode (two views, a year slider from 1999 to mid-2026, the north pole's track); the two guided modules are next. First classroom trial: CHM 1020 (chemistry for non-science majors), Daytona State College, Spring 2027.
+**Status:** prototype 0.2: explore mode and both modules work, with a completion code for D2L and graphics settings for older devices. First classroom trial: CHM 1020 (chemistry for non-science majors), Daytona State College, Spring 2027.
 
-**Try it:** https://neogio73.github.io/core-shadows/ (once GitHub Pages is turned on for the `docs/` folder).
+**Try it:** https://neogio73.github.io/core-shadows/
 
 ## The two modules
 
-1. **The pole (guided).** Watch the Canadian and Siberian flux lobes from 1990 to 2020, forecast where the north dip pole will be in 2025, then check the forecast against the real position and the published forecasts.
-2. **The South Atlantic Anomaly (on your own).** Find the reversed flux patches under the South Atlantic and southern Africa, predict where the weak region at the surface should grow, and check it against the 2014 and 2025 maps.
+1. **The pole.** Watch the Canadian and Siberian flux lobes at the core and the pole's track at the surface from 1999 to 2020, explain the tug-of-war in a sentence, place a forecast for 2025 on the globe, then reveal the real 2025 pole beside the forecasts that IGRF-13 and the World Magnetic Model 2020 made in 2019. The slider stays locked at 2020 until the reveal.
+2. **The weak spot.** Watch the South Atlantic Anomaly from 1999 to 2025 (a purple dot marks its center), read off how it grew and drifted, tap a reversed flux patch under the South Atlantic or southern Africa on the core, and explain in a sentence how those patches weaken the field above them.
 
-Each module has a numbered procedure beside the 3D view; a step's number turns green when it is done.
+Each module has a numbered procedure beside the 3D view; a step's number turns green when it is done. Finishing both gives a completion code (prefix CS) tied to the student's D2L username and the day, made the same way as the codes in the CHM 1025 games. Progress is saved in the browser where storage is allowed.
+
+Graphics: Auto measures the device and picks High, Medium or Low, and steps down if playback stays slow; Low computes the field on a 2° grid. Add `?tier=low` to the address to force a setting.
 
 ## Data check (December 13, 2026)
 
@@ -47,7 +49,7 @@ Other results:
 
 `docs/index.html` is a single page built with three.js (bundled in `docs/vendor/`, MIT license). It loads the CHAOS-8.7 Gauss coefficients to degree 13 for every quarter year from 1999.0 to 2026.5 and computes the field itself in the browser, so the data files stay small (about 190 KB in all).
 
-- **Earth's surface:** field strength in µT, with the north dip pole and its track.
+- **Earth's surface:** field strength in µT, with the north dip pole and its track, and the center of the South Atlantic Anomaly (the lowest field strength) and its track.
 - **Top of the core:** radial field at the core–mantle boundary (3485 km radius) in µT, under a see-through Earth, with a dashed line from the surface pole down to the core.
 
 To run it on your own computer, serve the `docs/` folder (pages loaded straight from disk cannot read their data files):
@@ -66,8 +68,11 @@ CHAOS-8.7 and IGRF-14 put the north dip pole within 1.4–6.2 km of each other i
 ```
 pip install -r requirements.txt
 python scripts/data_check.py       # IGRF-14 check: data/*.csv and figures/
-python scripts/build_web_data.py   # CHAOS-8.7 data for the globe: docs/data/*.json and data/pole_track_chaos.csv
+python scripts/build_web_data.py   # CHAOS-8.7 data for the globe, plus the 2019 forecasts for Module 1
+python scripts/build_saa_data.py   # South Atlantic Anomaly track for Module 2: docs/data/saa_track.json, data/saa_track_chaos.csv
 ```
+
+In CHAOS-8.7 (degree 13), from 1999.0 to 2025.0 the area where the surface field is below 32 µT grew from 18.7% to 21.1% of Earth's surface (12.2 million km²), its center drifted 5.5° west (about 550 km), and the lowest field fell from 22.9 to 22.1 µT. The forecasts Module 1 reveals were 7.1 km (IGRF-13) and 9.3 km (WMM2020) from the 2025 pole, which moved 202 km from 2020 to 2025.
 
 Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient file; the CHAOS-8.7 core file is in `data/raw/`.
 
@@ -77,7 +82,8 @@ Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient
 | --- | --- |
 | `docs/` | The globe (GitHub Pages site): `index.html`, its data in `docs/data/`, three.js in `docs/vendor/` |
 | `scripts/data_check.py` | IGRF-14 field calculations and check figures |
-| `scripts/build_web_data.py`, `scripts/geofield.py` | Build the globe's data from CHAOS-8.7 |
+| `scripts/build_web_data.py`, `scripts/build_saa_data.py`, `scripts/geofield.py` | Build the globe's data from CHAOS-8.7 |
+| `data/saa_track_chaos.csv` | South Atlantic Anomaly center, lowest field, weak area and reversed core area every quarter year, 1999–2026.5 |
 | `data/raw/CHAOS-8.7_core.shc` | CHAOS-8.7 core field model (DTU Space, CC BY 4.0) |
 | `data/pole_track_chaos.csv` | North and south dip poles every quarter year, 1999–2026.5, from CHAOS-8.7 |
 | `data/pole_track.csv` | North dip pole latitude, longitude and yearly distance, 1990–2030 |
@@ -86,8 +92,8 @@ Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient
 
 ## Planned
 
-- Module 1 (the pole, guided) and Module 2 (the South Atlantic Anomaly, on your own), each with a numbered procedure beside the globe.
-- A graphics fallback for older devices, following the opening page of the *Daughter* game (NeoGio73/CHM1025, `daughter/`).
+- Pre/post questions for the Fall 2027 study (IRB first).
+- Testing on iPads and phones.
 
 ## Data sources
 
@@ -97,7 +103,8 @@ Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient
 - Livermore, P. W., Finlay, C. C., Bayliff, M. (2020). Recent north magnetic pole acceleration towards Siberia caused by flux lobe elongation. *Nature Geoscience* 13, 387–391. https://doi.org/10.1038/s41561-020-0570-9
 - CHAOS-8.7 core field model, DTU Space (CC BY 4.0), from https://www.spacecenter.dk/files/magnetic-models/CHAOS-8/ . Method: Finlay, C. C., et al. (2020). The CHAOS-7 geomagnetic field model and observed changes in the South Atlantic Anomaly. *Earth, Planets and Space* 72, 156. https://doi.org/10.1186/s40623-020-01252-9
 - Natural Earth 1:110m coastlines (public domain), https://www.naturalearthdata.com
-- ppigrf (Python package, version 2.2), used for the IGRF-14 coefficient file.
+- ppigrf (Python package, version 2.2), used for the IGRF-14 and IGRF-13 coefficient files.
+- World Magnetic Model 2020 (NOAA NCEI and the British Geological Survey), coefficient file as bundled with the pygeomag Python package.
 - three.js 0.170 (MIT license), bundled in `docs/vendor/`.
 
 ## License
