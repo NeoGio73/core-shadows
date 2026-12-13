@@ -45,6 +45,9 @@
   table.res td { padding: 3px 0; border-bottom: 1px solid var(--line); }
   table.res td:last-child { text-align: right; white-space: nowrap; }
   select { background: #0f1520; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+  .mythbox { margin-top: 10px; border: 1px solid #5a4a8a; border-radius: 8px; padding: 8px 10px; background: rgba(120, 90, 200, 0.08); }
+  .mythbox summary { cursor: pointer; font-weight: 600; }
+  .mythbox p { margin: 8px 0; }
   .code { font: 600 22px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.06em; color: var(--accent); margin: 6px 0; }
   .warn { font-size: 12px; color: #ffb3a7; }
   #gfx { font-size: 12px; color: var(--quiet); margin-top: 4px; }
@@ -129,6 +132,22 @@
         <button class="btn" id="save4">Save answer</button> <span class="hint" id="hint4"></span>
       </div></li>
     </ol>
+    <details id="myth" class="mythbox">
+      <summary>Myth or fact? “The field is weakening, so Earth is about to flip over.”</summary>
+      <p>First, a quick guess (not graded). If the magnetic field reversed, so that compasses pointed south, where would the Sun rise?</p>
+      <div class="seg" id="mythQ">
+        <button data-a="east">In the east</button>
+        <button data-a="west">In the west</button>
+        <button data-a="nowhere">It wouldn't rise</button>
+      </div>
+      <div id="mythA" hidden>
+        <p><b>In the east, as always.</b> A magnetic reversal and a flip of the planet are two different things. In a reversal, magnetic north and south swap places on the compass, but Earth keeps spinning the same way, so the Sun still rises in the east. Records of eclipses going back to 720 BC show that Earth's spin has only slowed by about 1.8 thousandths of a second per century.</p>
+        <p><b>Reversals are real.</b> There have been about 183 in the last 83 million years. The last one was about 780,000 years ago, and reversals usually take thousands of years to happen, not days.</p>
+        <p><b>Is one coming?</b> The field has lost about 9% of its strength in 200 years, and the weak spot you just measured is growing. But today's field is still about twice as strong as its average over the last 5 million years, so it has a long way to fall. Scientists can't rule out a reversal someday, but nothing shows one starting now.</p>
+        <p><b>What the weak spot does affect:</b> satellites and astronauts passing through it get more radiation from space, so their operators plan around it.</p>
+        <p class="hint">Sources: ESA Swarm mission (2020, 2025); Stephenson, Morrison and Hohenkerk, Proceedings of the Royal Society A (2016); H. Wang and colleagues, MIT, Proceedings of the National Academy of Sciences (2015).</p>
+      </div>
+    </details>
     <button class="btn" id="restart2" style="margin-top:6px">Start Module 2 over</button>
   </div>
 
@@ -554,6 +573,10 @@ $('save4').onclick = () => {
   if (words < 8) { $('hint4').textContent = 'Write at least a full sentence (8 words or more).'; return; }
   m2.ans4 = $('ans4').value.trim(); $('hint4').textContent = 'Saved.'; complete2(3);
 };
+document.querySelectorAll('#mythQ button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#mythQ button').forEach(x => x.classList.toggle('on', x === b));
+  $('mythA').hidden = false;
+});
 $('restart2').onclick = () => { S.m2 = NEW_M2(); save(); location.reload(); };
 
 $('ans3').value = m1.ans3;
