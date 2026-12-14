@@ -1,6 +1,5 @@
-numpy
-pandas
-matplotlib
-ppigrf>=2.2
-basemap
-pygeomag
+# Building the globe's data (scripts/build_web_data.py, scripts/build_saa_data.py) and running the tests
+numpy==2.3.5
+pandas==3.0.5
+ppigrf==2.2.0
+pygeomag==1.1.0

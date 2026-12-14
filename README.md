@@ -59,10 +59,12 @@ Other results:
 
 ## The globe
 
-`docs/index.html` is a single page built with three.js (bundled in `docs/vendor/`, MIT license). It loads the CHAOS-8.7 Gauss coefficients to degree 13 for every quarter year from 1999.0 to 2026.5 and computes the field itself in the browser, so the data files stay small (about 190 KB in all).
+`docs/` is a static site built with three.js (bundled in `docs/vendor/`, MIT license), with no build step: `index.html` (the panel), `styles.css`, `geofield.js` (the field math, with no dependencies, so the tests also run it in Node) and `app.js` (the globe and the modules). It loads the CHAOS-8.7 Gauss coefficients to degree 13 for every quarter year from 1999.0 to 2026.5, stored to 0.01 nT, and computes the field itself in the browser, so the data files stay small (about 210 KB in all). At the core–mantle boundary that rounding changes the field by at most about 1 µT of ±800 µT.
 
 - **Earth's surface:** field strength in µT, with the north dip pole and its track, and the center of the South Atlantic Anomaly (the lowest field strength) and its track.
-- **Top of the core:** radial field at the core–mantle boundary (3485 km radius) in µT, under a see-through Earth, with a dashed line from the surface pole down to the core.
+- **Top of the core:** radial field at the core–mantle boundary (3485 km radius) in µT, under a see-through Earth, with a dashed line from the surface pole down to the core and labels on the Canadian and Siberian lobes. A depth slider raises the sphere from the core to the surface, so students watch the small patches blur into the surface pattern.
+- **Satellite orbit** (surface view): a satellite 500 km up, at the International Space Station's inclination, turns red while it is over the weak spot.
+- **Access:** every step can be done with the keyboard (the two globe taps also take a typed latitude and longitude); toggle buttons report their state to screen readers; if the browser drops the 3D view, the page says so and redraws when it returns.
 
 To run it on your own computer, serve the `docs/` folder (pages loaded straight from disk cannot read their data files):
 
@@ -78,7 +80,8 @@ CHAOS-8.7 and IGRF-14 put the north dip pole within 1.4–6.2 km of each other i
 ## Run the scripts
 
 ```
-pip install -r requirements.txt
+pip install -r requirements.txt               # data builds (pinned versions)
+pip install -r requirements-figures.txt       # adds matplotlib and basemap, only for data_check.py's figures
 python scripts/data_check.py       # IGRF-14 check: data/*.csv and figures/
 python scripts/build_web_data.py   # CHAOS-8.7 data for the globe, plus the 2019 forecasts for Module 1
 python scripts/build_saa_data.py   # South Atlantic Anomaly track for Module 2: docs/data/saa_track.json, data/saa_track_chaos.csv
@@ -86,13 +89,27 @@ python scripts/build_saa_data.py   # South Atlantic Anomaly track for Module 2: 
 
 In CHAOS-8.7 (degree 13), from 1999.0 to 2025.0 the area where the surface field is below 32 µT grew from 18.7% to 21.1% of Earth's surface (12.2 million km²), its center drifted 5.5° west (about 550 km), and the lowest field fell from 22.9 to 22.1 µT. The forecasts Module 1 reveals were 7.1 km (IGRF-13) and 9.3 km (WMM2020) from the 2025 pole, which moved 202 km from 2020 to 2025.
 
-Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient file; the CHAOS-8.7 core file is in `data/raw/`.
+`build_web_data.py` takes several minutes (it searches for the dip pole at 111 times); the others about a minute. All three use the same field code, `scripts/geofield.py`. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient file; the CHAOS-8.7 core file is in `data/raw/`.
+
+## Tests
+
+```
+pip install -r requirements-test.txt
+python -m playwright install chromium
+python -m pytest -v
+```
+
+`tests/test_field.py` checks the Python field code against ppigrf's independent IGRF-14 code, the browser's JavaScript (`docs/geofield.js`, run in Node) against the Python code, the web coefficients against the CHAOS-8.7 file, and the numbers quoted in the paper against the data files. `tests/test_e2e.py` drives the page in a headless browser through Explore, both modules (by mouse and by keyboard), the completion code, the summary download, the instructor checker, and the module resets with browser storage blocked. Both run on every push (`.github/workflows/tests.yml`).
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `docs/` | The globe (GitHub Pages site): `index.html`, its data in `docs/data/`, three.js in `docs/vendor/` |
+| `docs/` | The globe (GitHub Pages site): `index.html`, `styles.css`, `geofield.js`, `app.js`, `code.js`, its data in `docs/data/`, three.js in `docs/vendor/` |
+| `tests/` | Field-math and browser tests |
+| `paper/` | The JOSE paper draft (`paper.md`, `paper.bib`, figure); `.github/workflows/draft-pdf.yml` builds its PDF |
+| `INSTRUCTOR_GUIDE.md` | Learning objectives, pacing, setup, answer key, scoring guide, science notes, misconceptions, troubleshooting |
+| `CONTRIBUTING.md`, `CITATION.cff` | How to report problems or contribute; how to cite |
 | `scripts/data_check.py` | IGRF-14 field calculations and check figures |
 | `scripts/build_web_data.py`, `scripts/build_saa_data.py`, `scripts/geofield.py` | Build the globe's data from CHAOS-8.7 |
 | `data/saa_track_chaos.csv` | South Atlantic Anomaly center, lowest field, weak area and reversed core area every quarter year, 1999–2026.5 |
@@ -106,6 +123,7 @@ Each takes about a minute. `ppigrf` 2.2 or later bundles the IGRF-14 coefficient
 
 - Pre/post questions for the Fall 2027 study (IRB first).
 - Testing on iPads and phones.
+- A Creative Commons license for the text and figures (JOSE asks for one).
 
 ## Data sources
 

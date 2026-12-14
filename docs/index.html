@@ -4,62 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Core Shadows — Earth's magnetic field from the core up</title>
-<style>
-  :root { --bg: #0b0f17; --panel: rgba(18, 24, 36, 0.94); --ink: #e8edf5; --quiet: #9aa6b8; --accent: #f2b134; --good: #3fbf6a; --line: #2a3446; --you: #46d1ff; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-  #scene { position: fixed; inset: 0; touch-action: none; }
-  #panel { position: fixed; top: 12px; left: 12px; width: 340px; max-height: calc(100% - 24px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  h1 { font-size: 19px; margin: 0 0 2px; }
-  .sub { color: var(--quiet); margin: 0 0 10px; font-size: 13px; }
-  .label { color: var(--quiet); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin: 12px 0 6px; }
-  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
-  .seg button, .btn { padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: #141b28; color: var(--ink); font: inherit; cursor: pointer; }
-  .seg button { flex: 1; }
-  .seg button.on { border-color: var(--accent); background: #2a2414; }
-  .btn:disabled, .seg button:disabled { opacity: 0.45; cursor: default; }
-  .btn.primary { border-color: var(--accent); background: #3a2f12; }
-  .yearrow { display: flex; align-items: center; gap: 8px; }
-  #year { font-size: 22px; font-weight: 600; min-width: 70px; font-variant-numeric: tabular-nums; }
-  #play { width: 36px; height: 32px; padding: 0; font-size: 15px; }
-  #yearNote { font-size: 12px; color: var(--quiet); }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  .readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-variant-numeric: tabular-nums; }
-  .readout span:nth-child(odd) { color: var(--quiet); }
-  #bar { width: 100%; height: 12px; border-radius: 3px; display: block; }
-  .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
-  #legendCaption { font-size: 12.5px; margin-top: 4px; }
-  .note { font-size: 12px; color: var(--quiet); margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-  ol.steps { list-style: none; padding: 0; margin: 4px 0 0; }
-  ol.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); opacity: 0.5; }
-  ol.steps li.current, ol.steps li.done { opacity: 1; }
-  .num { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--quiet); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: var(--quiet); }
-  li.current .num { border-color: var(--accent); color: var(--accent); }
-  li.done .num { border-color: var(--good); background: var(--good); color: #0b0f17; }
-  .stepbody p { margin: 0 0 6px; }
-  textarea, input[type=text] { width: 100%; background: #0f1520; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
-  textarea { height: 66px; resize: vertical; }
-  .hint { font-size: 12px; color: var(--quiet); }
-  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-  table.res { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; font-variant-numeric: tabular-nums; }
-  table.res td { padding: 3px 0; border-bottom: 1px solid var(--line); }
-  table.res td:last-child { text-align: right; white-space: nowrap; }
-  select { background: #0f1520; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
-  .mythbox { margin-top: 10px; border: 1px solid #5a4a8a; border-radius: 8px; padding: 8px 10px; background: rgba(120, 90, 200, 0.08); }
-  .mythbox summary { cursor: pointer; font-weight: 600; }
-  .mythbox p { margin: 8px 0; }
-  .code { font: 600 22px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.06em; color: var(--accent); margin: 6px 0; }
-  .warn { font-size: 12px; color: #ffb3a7; }
-  #gfx { font-size: 12px; color: var(--quiet); margin-top: 4px; }
-  #fail { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-  @media (max-width: 640px) {
-    #panel { top: auto; bottom: 0; left: 0; width: 100%; max-height: 52%; border-radius: 10px 10px 0 0; }
-  }
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="scene"></div>
-<div id="panel">
+<div id="scene" role="img" aria-label="3D globe of Earth's magnetic field. Every step can also be done with the controls in the panel."></div>
+<main id="panel">
   <h1>Core Shadows</h1>
   <p class="warn" id="iframeNote" hidden>Inside D2L your progress may not be saved. <a id="newTab" target="_blank" rel="noopener" style="color:var(--accent)">Open in a new tab</a> for the best view.</p>
   <p class="sub">The field at Earth's surface is a blurred shadow of patches at the top of the core, 2,900 km down.</p>
@@ -74,6 +23,14 @@
   <div class="seg">
     <button id="vSurface" class="on">Earth's surface</button>
     <button id="vCore">Top of the core</button>
+  </div>
+  <div id="depthRow" hidden>
+    <label for="depth" class="hint">Rise from the core toward the surface: <b id="depthLbl">top of the core</b></label>
+    <input id="depth" type="range" min="0" max="100" step="1" value="0">
+  </div>
+  <div id="orbitRow" hidden>
+    <label class="hint"><input type="checkbox" id="orbitChk"> Show a satellite orbit, 500 km up</label>
+    <p class="hint" id="satMsg" aria-live="polite"></p>
   </div>
 
   <div class="label">Year</div>
@@ -91,12 +48,18 @@
       </div></li>
       <li id="s3"><span class="num">3</span><div class="stepbody">
         <p>In one or two sentences: which patch is winning the tug-of-war, and how does that explain where the pole went?</p>
-        <textarea id="ans3" placeholder="Type your answer…"></textarea>
-        <button class="btn" id="save3">Save answer</button> <span class="hint" id="hint3"></span>
+        <textarea id="ans3" aria-label="Module 1, step 3 answer" placeholder="Type your answer…"></textarea>
+        <button class="btn" id="save3">Save answer</button> <span class="hint" id="hint3" aria-live="polite"></span>
       </div></li>
       <li id="s4"><span class="num">4</span><div class="stepbody">
         <p>Forecast 2025. On <b>Earth's surface</b>, tap or click where you think the pole will be in 2025. You can move it as often as you like.</p>
-        <p class="hint" id="fcInfo">No forecast yet.</p>
+        <p class="hint" id="fcInfo" aria-live="polite">No forecast yet.</p>
+        <div class="kbd" role="group" aria-label="Type a forecast position">
+          <span class="hint">Or type a position (south and west are negative):</span>
+          <label>Lat <input type="number" id="fcLat" min="-90" max="90" step="0.1" inputmode="decimal"></label>
+          <label>Lon <input type="number" id="fcLon" min="-180" max="180" step="0.1" inputmode="decimal"></label>
+          <button class="btn" id="fcPlace">Place</button>
+        </div>
         <button class="btn" id="lock4" disabled>Lock my forecast</button>
       </div></li>
       <li id="s5"><span class="num">5</span><div class="stepbody">
@@ -117,19 +80,25 @@
       </div></li>
       <li id="u2"><span class="num">2</span><div class="stepbody">
         <p>Use the numbers under <b>Weak spot</b> below. From 1999 to 2025, the weak spot…</p>
-        <p><select id="q2a"><option value="">choose…</option><option value="grew">grew</option><option value="shrank">shrank</option><option value="same">stayed the same size</option></select>
+        <p><select id="q2a" aria-label="How the weak spot changed"><option value="">choose…</option><option value="grew">grew</option><option value="shrank">shrank</option><option value="same">stayed the same size</option></select>
         and its center moved
-        <select id="q2b"><option value="">choose…</option><option value="west">west</option><option value="east">east</option><option value="none">nowhere</option></select></p>
-        <button class="btn" id="check2">Check</button> <span class="hint" id="hint2"></span>
+        <select id="q2b" aria-label="Which way its center moved"><option value="">choose…</option><option value="west">west</option><option value="east">east</option><option value="none">nowhere</option></select></p>
+        <button class="btn" id="check2">Check</button> <span class="hint" id="hint2" aria-live="polite"></span>
       </div></li>
       <li id="u3"><span class="num">3</span><div class="stepbody">
         <p>Switch to <b>Top of the core</b>. In the southern half, the field normally points <i>out</i> of the core (red). Tap a <b>reversed</b> patch, one pointing <i>in</i> (blue), underneath the South Atlantic or southern Africa.</p>
-        <p class="hint" id="hint3b"></p>
+        <p class="hint" id="hint3b" aria-live="polite"></p>
+        <div class="kbd" role="group" aria-label="Type a position on the core">
+          <span class="hint">Or type a position (south and west are negative):</span>
+          <label>Lat <input type="number" id="tapLat" min="-90" max="90" step="0.1" inputmode="decimal"></label>
+          <label>Lon <input type="number" id="tapLon" min="-180" max="180" step="0.1" inputmode="decimal"></label>
+          <button class="btn" id="tapPlace">Check</button>
+        </div>
       </div></li>
       <li id="u4"><span class="num">4</span><div class="stepbody">
         <p>In one or two sentences: how do those reversed patches deep below make the field weak at the surface above them?</p>
-        <textarea id="ans4" placeholder="Type your answer…"></textarea>
-        <button class="btn" id="save4">Save answer</button> <span class="hint" id="hint4"></span>
+        <textarea id="ans4" aria-label="Module 2, step 4 answer" placeholder="Type your answer…"></textarea>
+        <button class="btn" id="save4">Save answer</button> <span class="hint" id="hint4" aria-live="polite"></span>
       </div></li>
     </ol>
     <details id="myth" class="mythbox">
@@ -154,14 +123,14 @@
   <div id="codeBox" hidden>
     <div class="label">Completion code</div>
     <p class="hint">You finished both modules. Type your D2L username (the one you sign in with, not your email).</p>
-    <input type="text" id="d2l" autocomplete="off" spellcheck="false">
+    <input type="text" id="d2l" aria-label="Your D2L username" autocomplete="off" spellcheck="false">
     <button class="btn" id="d2lGo" style="margin-top:6px">Show my code</button>
-    <div id="codeOut"></div>
+    <div id="codeOut" aria-live="polite"></div>
     <div id="summaryBox" hidden>
       <p class="hint">Save a copy of your work: your forecast, your answers and your code.</p>
       <button class="btn" id="copySum">Copy summary</button>
       <button class="btn" id="dlSum">Download summary (.txt)</button>
-      <p class="hint" id="sumMsg"></p>
+      <p class="hint" id="sumMsg" aria-live="polite"></p>
     </div>
     <p class="warn" id="codeWarn">Test build: this code is not registered in the instructor's checker yet.</p>
   </div>
@@ -199,571 +168,15 @@
   <details id="instr" class="note">
     <summary style="cursor:pointer">Instructor: check a completion code</summary>
     <p class="hint">Type the student's D2L username and the code they submitted. Codes from the last 365 days are checked.</p>
-    <input type="text" id="chkUser" placeholder="D2L username" autocomplete="off" spellcheck="false">
-    <input type="text" id="chkCode" placeholder="CS-XXXX-XXXX" autocomplete="off" spellcheck="false" style="margin-top:6px">
+    <input type="text" id="chkUser" aria-label="Student's D2L username" placeholder="D2L username" autocomplete="off" spellcheck="false">
+    <input type="text" id="chkCode" aria-label="Completion code" placeholder="CS-XXXX-XXXX" autocomplete="off" spellcheck="false" style="margin-top:6px">
     <button class="btn" id="chkGo" style="margin-top:6px">Check</button>
-    <p class="hint" id="chkOut"></p>
+    <p class="hint" id="chkOut" aria-live="polite"></p>
   </details>
-</div>
+</main>
+<div id="ctxLost" class="ctxlost" role="status" hidden>The 3D view paused while the browser was busy. It will come back on its own; if it does not, reload the page (your progress is kept where the browser allows).</div>
 <div id="fail"><p>This page needs WebGL, which this browser or device does not provide.<br>Try a recent version of Chrome, Edge, Firefox or Safari.</p></div>
 
-<script type="module">
-import * as THREE from './vendor/three.module.min.js';
-import { OrbitControls } from './vendor/OrbitControls.js';
-import { certCode, dayKey, normalizeUser } from './code.js';
-
-const CONFIG = {
-  codePrefix: 'CS',
-  codeSecret: '0B45lC9H8tBOADbYWBIKfIc7',  // ships in the public page, like the other games; add CS + this secret to the private checker
-  codeRegistered: true,                    // false shows a test-build warning under the code; set false in a fork until its own secret is in use
-  points: 6,                               // extra-credit points for finishing both modules
-};
-
-const A = 6371.2, RC = 3485.0, CORE = RC / A;
-const $ = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
-
-// ---------- storage (may be blocked inside the D2L frame: falls back to memory)
-const SAVE_KEY = 'coreshadows.v1';
-const store = {
-  get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } },
-  set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch (e) { /* memory only */ } },
-};
-const NEW_M1 = () => ({ done: [false, false, false, false, false], ans3: '', fc: null, seen: {} });
-const NEW_M2 = () => ({ done: [false, false, false, false], q2: ['', ''], tap: null, ans4: '', seen: {} });
-const S = Object.assign({ tier: 'auto', m1: NEW_M1(), m2: NEW_M2() },
-  params.has('fresh') ? {} : (store.get() || {}));
-if (!S.m2) S.m2 = NEW_M2();
-const save = () => store.set(S);
-
-// ---------- data
-const [core, poles, coast, fc, saa] = await Promise.all(
-  ['data/core_field.json', 'data/pole_track.json', 'data/coastlines.json', 'data/forecasts.json', 'data/saa_track.json'].map(u => fetch(u).then(r => r.json())));
-const N = core.nmax, T = core.times;
-const I2020 = T.indexOf(2020), I2025 = T.indexOf(2025);
-
-const gi = [], hi = [];
-{ let k = 0;
-  for (let n = 0; n <= N; n++) { gi.push(new Int16Array(N + 1).fill(-1)); hi.push(new Int16Array(N + 1).fill(-1)); }
-  for (let n = 1; n <= N; n++) { gi[n][0] = k++; for (let m = 1; m <= n; m++) { gi[n][m] = k++; hi[n][m] = k++; } } }
-
-// ---------- field on a lat/lon grid (Schmidt semi-normalized Legendre functions, per latitude row)
-function legendre(theta) {
-  const c = Math.cos(theta), s = Math.sin(theta);
-  const P = Array.from({ length: N + 1 }, () => new Float64Array(N + 1));
-  P[0][0] = 1;
-  for (let n = 1; n <= N; n++) {
-    P[n][n] = n === 1 ? s : Math.sqrt((2 * n - 1) / (2 * n)) * s * P[n - 1][n - 1];
-    for (let m = 0; m < n; m++) {
-      const prev2 = n >= 2 ? Math.sqrt((n - 1) ** 2 - m * m) * P[n - 2][m] : 0;
-      P[n][m] = ((2 * n - 1) * c * P[n - 1][m] - prev2) / Math.sqrt(n * n - m * m);
-    }
-  }
-  return P;
-}
-function brAt(c, lat, lon, r) {
-  const P = legendre((90 - Math.max(-89.9, Math.min(89.9, lat))) * Math.PI / 180), ph = lon * Math.PI / 180;
-  let Br = 0;
-  for (let n = 1; n <= N; n++) { const k = (A / r) ** (n + 2);
-    for (let m = 0; m <= n; m++) Br += (n + 1) * k * (c[gi[n][m]] * Math.cos(m * ph) + (m ? c[hi[n][m]] * Math.sin(m * ph) : 0)) * P[n][m]; }
-  return Br / 1000;
-}
-let G = null;   // grid: { step, nlat, nlon, rows, cosm, sinm, out, pixels, tex }
-function makeGrid(step) {
-  const nlat = Math.round(180 / step) + 1, nlon = Math.round(360 / step) + 1;
-  const lats = Float64Array.from({ length: nlat }, (_, j) => -90 + j * step);    // row 0 = 90°S
-  const lons = Float64Array.from({ length: nlon }, (_, i) => -180 + i * step);   // column 0 = 180°W
-  const rows = Array.from(lats, lat => {
-    const th = (90 - Math.max(-89.9, Math.min(89.9, lat))) * Math.PI / 180, d = 1e-6;
-    const P = legendre(th), Pp = legendre(th + d), Pm = legendre(th - d);
-    return { P, dP: P.map((r, n) => r.map((_, m) => (Pp[n][m] - Pm[n][m]) / (2 * d))), sin: Math.sin(th) };
-  });
-  const cosm = [], sinm = [];
-  for (let m = 0; m <= N; m++) {
-    cosm.push(Float64Array.from(lons, l => Math.cos(m * l * Math.PI / 180)));
-    sinm.push(Float64Array.from(lons, l => Math.sin(m * l * Math.PI / 180)));
-  }
-  const pixels = new Uint8Array(nlat * nlon * 4);
-  const tex = new THREE.DataTexture(pixels, nlon, nlat, THREE.RGBAFormat);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
-  return { step, nlat, nlon, rows, cosm, sinm, out: new Float32Array(nlat * nlon), pixels, tex };
-}
-function computeGrid(c, which) {
-  const { nlat, nlon, rows, cosm, sinm, out } = G;
-  const r = which === 'core' ? RC : A;
-  const k = Float64Array.from({ length: N + 1 }, (_, n) => (A / r) ** (n + 2));
-  const ar = new Float64Array(N + 1), br = new Float64Array(N + 1), at = new Float64Array(N + 1), bt = new Float64Array(N + 1), ap = new Float64Array(N + 1), bp = new Float64Array(N + 1);
-  for (let j = 0; j < nlat; j++) {
-    const { P, dP, sin } = rows[j];
-    ar.fill(0); br.fill(0); at.fill(0); bt.fill(0); ap.fill(0); bp.fill(0);
-    for (let n = 1; n <= N; n++) for (let m = 0; m <= n; m++) {
-      const g = c[gi[n][m]], h = m ? c[hi[n][m]] : 0;
-      ar[m] += (n + 1) * k[n] * g * P[n][m];  br[m] += (n + 1) * k[n] * h * P[n][m];
-      at[m] -= k[n] * g * dP[n][m];           bt[m] -= k[n] * h * dP[n][m];
-      ap[m] += k[n] * m * g * P[n][m] / sin;  bp[m] += k[n] * m * h * P[n][m] / sin;
-    }
-    for (let i = 0; i < nlon; i++) {
-      let Br = 0, Bt = 0, Bp = 0;
-      for (let m = 0; m <= N; m++) {
-        const cm = cosm[m][i], sm = sinm[m][i];
-        Br += ar[m] * cm + br[m] * sm;
-        if (which !== 'core') { Bt += at[m] * cm + bt[m] * sm; Bp += ap[m] * sm - bp[m] * cm; }
-      }
-      out[j * nlon + i] = which === 'core' ? Br / 1000 : Math.sqrt(Br * Br + Bt * Bt + Bp * Bp) / 1000;
-    }
-  }
-  return out;
-}
-
-// ---------- color maps
-const RDBU = ['053061','2166ac','4393c3','92c5de','d1e5f0','f7f7f7','fddbc7','f4a582','d6604d','b2182b','67001f'];
-const VIRIDIS = ['440154','472c7a','3b518b','2c718e','21908d','27ad81','5cc863','aadc32','fde725'];
-const hex = s => [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
-function makeMap(stops) { const c = stops.map(hex); return x => { x = Math.min(1, Math.max(0, x)) * (c.length - 1); const i = Math.min(c.length - 2, Math.floor(x)), f = x - i; return [0, 1, 2].map(q => c[i][q] + f * (c[i + 1][q] - c[i][q])); }; }
-const VIEWS = {
-  surface: { map: makeMap(VIRIDIS), lo: 20, hi: 66, ticks: ['20', '43', '66'], label: "Field strength at Earth's surface (µT)",
-             caption: 'The dark region over South America and the South Atlantic is the South Atlantic Anomaly.' },
-  core:    { map: makeMap(RDBU), lo: -800, hi: 800, ticks: ['−800', '0', '+800'], label: 'Radial field at the top of the core (µT)',
-             caption: 'Blue: field pointing into the core. Red: pointing out. Blue patches in the south and red in the north are reversed flux.' },
-};
-
-// ---------- graphics tiers (pattern from Daughter: Auto measures, then steps down if play stays slow)
-const TIERS = {
-  high:   { label: 'High',   grid: 1, seg: [192, 96], dpr: 2 },
-  medium: { label: 'Medium', grid: 1, seg: [128, 64], dpr: 1.5 },
-  low:    { label: 'Low',    grid: 2, seg: [96, 48],  dpr: 1 },
-};
-const ORDER = ['low', 'medium', 'high'];
-
-// ---------- scene
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
-catch (e) { $('fail').style.display = 'flex'; throw e; }
-renderer.setSize(innerWidth, innerHeight);
-$('scene').appendChild(renderer.domElement);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.01, 100);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.minDistance = 1.12; controls.maxDistance = 8; controls.enablePan = false;
-
-function xyz(lat, lon, r = 1) {   // matches THREE.SphereGeometry's equirectangular UVs
-  const u = (lon + 180) / 360, v = (90 - lat) / 180;
-  return new THREE.Vector3(-r * Math.cos(u * 2 * Math.PI) * Math.sin(v * Math.PI), r * Math.cos(v * Math.PI), r * Math.sin(u * 2 * Math.PI) * Math.sin(v * Math.PI));
-}
-function latlon(p) {
-  const r = p.length(), lat = 90 - Math.acos(p.y / r) * 180 / Math.PI;
-  let u = Math.atan2(p.z, -p.x) / (2 * Math.PI); if (u < 0) u += 1;
-  return [lat, u * 360 - 180];
-}
-// Keep the globe in the part of the screen the panel leaves free: beside it on wide screens, above it on phones.
-let fitDist = 3.4;
-function layout() {
-  const w = innerWidth, h = innerHeight, phone = matchMedia('(max-width: 640px)').matches;
-  const pw = phone ? 0 : Math.min(364, w * 0.45), ph = phone ? Math.round(h * 0.5) : 0;
-  const fw = w + pw, fh = h + ph;
-  camera.aspect = fw / fh;
-  camera.setViewOffset(fw, fh, 0, ph, w, h);
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-  const t = Math.tan(camera.fov * Math.PI / 360) / (fh / 2);
-  const half = Math.min((w - pw) / 2, (h - ph) / 2) * t;
-  fitDist = Math.max(2.2, 1.06 / Math.sin(Math.atan(half)));
-  controls.maxDistance = Math.max(8, fitDist * 1.6);
-}
-layout();
-const OVERVIEW = () => fitDist;
-function placeCamera(lat, lon, dist) { camera.position.copy(xyz(lat, lon, dist)); controls.target.set(0, 0, 0); controls.update(); }
-
-const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), new THREE.MeshBasicMaterial());
-scene.add(globe);
-const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.MeshBasicMaterial({ color: 0x8fb3ff, transparent: true, opacity: 0.07 }));
-shell.renderOrder = 2;   // drawn after the core: hides the far side of the outer coastlines, not the core
-scene.add(shell);
-function coastGroup(r, color, opacity, order = 0) {
-  const g = new THREE.Group();
-  for (const line of coast.lines) {
-    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(line.map(([lo, la]) => xyz(la, lo, r))),
-      new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
-    l.renderOrder = order; g.add(l);
-  }
-  return g;
-}
-const coastSurface = coastGroup(1.0008, 0xffffff, 0.75), coastOnShell = coastGroup(1.0008, 0x9fb6d9, 0.35, 3), coastOnCore = coastGroup(CORE * 1.002, 0x2b2b2b, 0.55);
-scene.add(coastSurface, coastOnShell, coastOnCore);
-
-const track = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf2b134 }));
-scene.add(track);
-const dot = (color) => new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color }));
-const marker = dot(0xf2b134); scene.add(marker);
-const drop = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xf2b134, dashSize: 0.02, gapSize: 0.015 }));
-scene.add(drop);
-const youDot = dot(0x46d1ff); youDot.visible = false; scene.add(youDot);
-const FC_COLORS = [0xffffff, 0xff7ad9];
-const fcDots = fc.forecasts.map((f, i) => { const d = dot(FC_COLORS[i]); d.visible = false; d.position.copy(xyz(...f.pos, 1.0015)); scene.add(d); return d; });
-const saaTrack = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xc58bff }));
-scene.add(saaTrack);
-const saaDot = dot(0xc58bff); scene.add(saaDot);
-const tapDot = dot(0x46d1ff); tapDot.visible = false; scene.add(tapDot);
-const allDots = [marker, youDot, ...fcDots, saaDot, tapDot];
-const outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xc58bff, transparent: true, opacity: 0.9 }));
-scene.add(outline);
-// the 32 uT line around the weak spot, traced on the surface grid (marching squares)
-function traceOutline(vals, level) {
-  const { nlat, nlon, step } = G, pts = [];
-  const P = (j, i) => xyz(-90 + j * step, -180 + i * step, 1.0012);
-  const lerp = (a, b, fa, fb) => a.clone().lerp(b, (level - fa) / (fb - fa));
-  for (let j = 0; j < nlat - 1; j++) for (let i = 0; i < nlon - 1; i++) {
-    const v00 = vals[j * nlon + i], v01 = vals[j * nlon + i + 1], v10 = vals[(j + 1) * nlon + i], v11 = vals[(j + 1) * nlon + i + 1];
-    if (Math.min(v00, v01, v10, v11) >= level || Math.max(v00, v01, v10, v11) < level) continue;
-    const e = [];
-    if ((v00 < level) !== (v01 < level)) e.push(lerp(P(j, i), P(j, i + 1), v00, v01));
-    if ((v01 < level) !== (v11 < level)) e.push(lerp(P(j, i + 1), P(j + 1, i + 1), v01, v11));
-    if ((v11 < level) !== (v10 < level)) e.push(lerp(P(j + 1, i + 1), P(j + 1, i), v11, v10));
-    if ((v10 < level) !== (v00 < level)) e.push(lerp(P(j + 1, i), P(j, i), v10, v00));
-    for (let k = 0; k + 1 < e.length; k += 2) pts.push(e[k], e[k + 1]);
-  }
-  outline.geometry.dispose(); outline.geometry = new THREE.BufferGeometry().setFromPoints(pts);
-}
-
-// ---------- state
-const slider = $('slider');
-let mode = 'explore', view = 'surface', idx = T.length - 1, playing = false, tierKey = null;
-if (params.get('view') === 'core') view = 'core';
-if (params.get('year')) { const y = +params.get('year'); idx = T.reduce((b, t, i) => Math.abs(t - y) < Math.abs(T[b] - y) ? i : b, 0); }
-const m1 = S.m1, m2 = S.m2;
-const revealed = () => m1.done[4];
-const maxIdx = () => (mode === 'm1' && !revealed()) ? I2020 : T.length - 1;
-
-function setTier(key) {
-  tierKey = key;
-  const t = TIERS[key];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, t.dpr));
-  renderer.setSize(innerWidth, innerHeight);
-  if (!G || G.step !== t.grid) { if (G) G.tex.dispose(); G = makeGrid(t.grid); globe.material.map = G.tex; globe.material.needsUpdate = true; }
-  globe.geometry.dispose(); globe.geometry = new THREE.SphereGeometry(1, ...t.seg);
-  refreshTiers(); draw();
-}
-function refreshTiers() {
-  const bar = $('tiers');
-  if (!bar.childElementCount) for (const k of ['auto', 'high', 'medium', 'low']) {
-    const b = document.createElement('button'); b.dataset.tier = k; b.textContent = k === 'auto' ? 'Auto' : TIERS[k].label;
-    b.onclick = () => { S.tier = k; save(); if (k === 'auto') benchmark(); else setTier(k); };
-    bar.append(b);
-  }
-  bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tier === (S.tier === 'auto' ? 'auto' : tierKey)));
-}
-
-function drawLegend() {
-  const v = VIEWS[view], ctx = $('bar').getContext('2d'), img = ctx.createImageData(256, 1);
-  for (let i = 0; i < 256; i++) { const [r, g, b] = v.map(i / 255); img.data.set([r, g, b, 255], i * 4); }
-  ctx.putImageData(img, 0, 0);
-  ['t0', 't1', 't2'].forEach((id, i) => $(id).textContent = v.ticks[i]);
-  $('legendLabel').textContent = v.label; $('legendCaption').textContent = v.caption;
-}
-const fmtLatLon = (lat, lon) => `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
-function gcKm(a, b) {
-  const r = Math.PI / 180, p1 = a[0] * r, p2 = b[0] * r, dl = (b[1] - a[1]) * r;
-  return 2 * A * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2));
-}
-
-let lastComputeMs = 0;
-function draw() {
-  if (!G) return;
-  const t0 = performance.now(), v = VIEWS[view], vals = computeGrid(core.coeffs[idx], view), px = G.pixels;
-  for (let q = 0; q < vals.length; q++) {
-    const [r, g, b] = v.map((vals[q] - v.lo) / (v.hi - v.lo));
-    px[q * 4] = r; px[q * 4 + 1] = g; px[q * 4 + 2] = b; px[q * 4 + 3] = 255;
-  }
-  G.tex.needsUpdate = true;
-  lastComputeMs = performance.now() - t0;
-
-  const isCore = view === 'core';
-  globe.scale.setScalar(isCore ? CORE : 1);
-  shell.visible = coastOnShell.visible = coastOnCore.visible = isCore; coastSurface.visible = !isCore;
-  track.geometry.dispose(); track.geometry = new THREE.BufferGeometry().setFromPoints(poles.north.slice(0, idx + 1).map(([la, lo]) => xyz(la, lo, 1.0015)));
-  const [plat, plon] = poles.north[idx];
-  marker.position.copy(xyz(plat, plon, 1.0015));
-  drop.visible = isCore;
-  drop.geometry.dispose(); drop.geometry = new THREE.BufferGeometry().setFromPoints([xyz(plat, plon, 1.0), xyz(plat, plon, CORE * 1.003)]);
-  drop.computeLineDistances();
-  // north pole marker belongs to Explore and Module 1; the weak spot's to Explore and Module 2
-  marker.visible = track.visible = mode !== 'm2';
-  drop.visible = isCore && mode !== 'm2';
-  saaDot.visible = saaTrack.visible = outline.visible = !isCore && mode !== 'm1';
-  if (outline.visible) traceOutline(vals, saa.threshold_uT);
-  const [slat, slon, smin] = saa.min[idx];
-  saaDot.position.copy(xyz(slat, slon, 1.0015));
-  saaTrack.geometry.dispose(); saaTrack.geometry = new THREE.BufferGeometry().setFromPoints(saa.min.slice(0, idx + 1).map(([la, lo]) => xyz(la, lo, 1.0015)));
-  tapDot.visible = mode === 'm2' && isCore && !!m2.tap;
-  if (m2.tap) tapDot.position.copy(xyz(m2.tap[0], m2.tap[1], CORE * 1.004));
-  const pct = saa.weak_area_pct[idx];
-  $('saaArea').textContent = `${pct.toFixed(1)}% of Earth's surface (${(pct / 100 * saa.earth_area_km2 / 1e6).toFixed(0)} million km²)`;
-  $('saaPos').textContent = fmtLatLon(slat, slon);
-  $('saaMin').textContent = `${smin.toFixed(1)} µT`;
-
-  slider.max = String(maxIdx()); slider.value = String(idx);
-  $('year').textContent = T[idx].toFixed(T[idx] % 1 ? 2 : 0);
-  $('yearNote').textContent = (mode === 'm1' && !revealed()) ? 'locked at 2020 until you reveal' : '';
-  $('pos').textContent = fmtLatLon(plat, plon);
-  const j = Math.max(0, idx - 4), dt = T[idx] - T[j];
-  $('speed').textContent = dt > 0 ? `${(gcKm(poles.north[j], poles.north[idx]) / dt).toFixed(0)} km/yr over the past year` : '—';
-  $('vSurface').classList.toggle('on', !isCore); $('vCore').classList.toggle('on', isCore);
-  drawLegend();
-  if (mode === 'm1') checkSteps();
-  if (mode === 'm2') checkSteps2();
-}
-
-// ---------- Module 1
-function stepState() {
-  const cur = m1.done.indexOf(false);
-  for (let i = 0; i < 5; i++) {
-    const li = $('s' + (i + 1));
-    li.classList.toggle('done', m1.done[i]); li.classList.toggle('current', i === cur);
-  }
-  $('lock4').disabled = !(cur === 3 && m1.fc);
-  $('reveal5').disabled = cur !== 4;
-  youDot.visible = mode === 'm1' && !!m1.fc && m1.done[2];
-  if (m1.fc) youDot.position.copy(xyz(m1.fc[0], m1.fc[1], 1.0015));
-  fcDots.forEach(d => d.visible = mode === 'm1' && revealed());
-  $('m1Next').hidden = !revealed() || allDone2();
-  if (revealed()) showResults();
-  const cur2 = m2.done.indexOf(false);
-  for (let i = 0; i < 4; i++) {
-    const li = $('u' + (i + 1));
-    li.classList.toggle('done', m2.done[i]); li.classList.toggle('current', i === cur2);
-  }
-  const both = revealed() && allDone2();
-  $('codeBox').hidden = !both || mode === 'explore';
-  $('codeWarn').hidden = CONFIG.codeRegistered;
-  const todo = [!revealed() && 'Module 1', !allDone2() && 'Module 2'].filter(Boolean);
-  $('codeTodo').hidden = mode === 'explore' || both || !(revealed() || allDone2());
-  $('codeTodo').textContent = `Finish ${todo.join(' and ')} to get your completion code.`;
-}
-const allDone2 = () => m2.done.every(Boolean);
-function seen(key, M = m1) { const s = M.seen[key] || (M.seen[key] = { lo: 9999, hi: 0 }); s.lo = Math.min(s.lo, T[idx]); s.hi = Math.max(s.hi, T[idx]); }
-function checkSteps() {
-  const cur = m1.done.indexOf(false);
-  if (cur === 0 && view === 'core') { seen('core'); if (m1.seen.core.lo <= 2000 && m1.seen.core.hi >= 2020) complete(0); }
-  else if (cur === 1 && view === 'surface') { seen('surface'); if (m1.seen.surface.lo <= 2000 && m1.seen.surface.hi >= 2020) complete(1); }
-}
-function complete(i) { if (!m1.done[i]) { m1.done[i] = true; save(); stepState(); } }
-function complete2(i) { if (!m2.done[i]) { m2.done[i] = true; save(); stepState(); } }
-
-// ---------- Module 2
-function checkSteps2() {
-  if (m2.done.indexOf(false) === 0 && view === 'surface') { seen('surface', m2); if (m2.seen.surface.lo <= 2000 && m2.seen.surface.hi >= 2025) complete2(0); }
-}
-$('q2a').value = m2.q2[0]; $('q2b').value = m2.q2[1];
-$('check2').onclick = () => {
-  if (!m2.done[0]) { $('hint2').textContent = 'Do step 1 first.'; return; }
-  m2.q2 = [$('q2a').value, $('q2b').value]; save();
-  const ok = [m2.q2[0] === 'grew', m2.q2[1] === 'west'];
-  if (ok[0] && ok[1]) { $('hint2').textContent = `Right. It grew by ${((saa.weak_area_pct[I2025] - saa.weak_area_pct[0]) / 100 * saa.earth_area_km2 / 1e6).toFixed(0)} million km² and drifted west about ${gcKm(saa.min[0], saa.min[I2025]).toFixed(0)} km.`; complete2(1); view = 'core'; draw(); }
-  else $('hint2').textContent = !ok[0] ? 'Not quite. Compare the Size at 1999 and at 2025.' : 'Not quite. Compare the Center longitude at 1999 and at 2025: a larger °W number means farther west.';
-};
-function tapCore(lat, lon) {
-  const br = brAt(core.coeffs[idx], lat, lon, RC);
-  m2.tap = [lat, lon]; save(); draw();
-  const where = lat < -5 && lon > -100 && lon < 60;
-  let msg;
-  if (!where) msg = 'Look in the southern half, under the South Atlantic or southern Africa.';
-  else if (br > 30) msg = `There the field points out of the core (+${br.toFixed(0)} µT, red): the normal direction for the south. Find a blue patch.`;
-  else if (br > -30) msg = `That spot is close to zero (${br.toFixed(0)} µT), on an edge. Tap nearer the middle of a blue patch.`;
-  else { msg = `Yes: there the field points into the core (${br.toFixed(0)} µT), the reverse of normal for the south.`; complete2(2); }
-  $('hint3b').textContent = msg;
-}
-$('ans4').value = m2.ans4;
-$('save4').onclick = () => {
-  if (m2.done.indexOf(false) < 3) { $('hint4').textContent = 'Do the steps above first.'; return; }
-  const words = $('ans4').value.trim().split(/\s+/).filter(Boolean).length;
-  if (words < 8) { $('hint4').textContent = 'Write at least a full sentence (8 words or more).'; return; }
-  m2.ans4 = $('ans4').value.trim(); $('hint4').textContent = 'Saved.'; complete2(3);
-};
-document.querySelectorAll('#mythQ button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#mythQ button').forEach(x => x.classList.toggle('on', x === b));
-  $('mythA').hidden = false;
-});
-function clearCode() { $('codeOut').innerHTML = ''; $('summaryBox').hidden = true; $('sumMsg').textContent = ''; lastCode = null; }
-function resetM2() {
-  Object.keys(m2).forEach(k => delete m2[k]); Object.assign(m2, NEW_M2());
-  $('q2a').value = ''; $('q2b').value = ''; $('ans4').value = '';
-  ['hint2', 'hint3b', 'hint4'].forEach(id => $(id).textContent = '');
-  $('myth').open = false; $('mythA').hidden = true;
-  document.querySelectorAll('#mythQ button').forEach(x => x.classList.remove('on'));
-  clearCode(); save(); setMode('m2');
-}
-$('restart2').onclick = resetM2;
-
-$('ans3').value = m1.ans3;
-$('save3').onclick = () => {
-  const words = $('ans3').value.trim().split(/\s+/).filter(Boolean).length;
-  if (words < 8) { $('hint3').textContent = 'Write at least a full sentence (8 words or more).'; return; }
-  m1.ans3 = $('ans3').value.trim(); $('hint3').textContent = 'Saved.'; complete(2);
-  view = 'surface'; idx = I2020; placeCamera(fc.start.pos[0] - 4, fc.start.pos[1], 1.6); draw();
-};
-$('lock4').onclick = () => complete(3);
-$('reveal5').onclick = () => { complete(4); idx = I2025; view = 'surface'; placeCamera(fc.actual.pos[0] - 4, fc.actual.pos[1], 1.4); draw(); };
-
-function setForecast(lat, lon) {
-  m1.fc = [lat, lon]; save();
-  const d = gcKm(fc.start.pos, m1.fc);
-  $('fcInfo').textContent = `Your forecast: ${fmtLatLon(lat, lon)}, ${d.toFixed(0)} km from the 2020 pole.`;
-  stepState();
-}
-function showResults() {
-  const you = gcKm(m1.fc, fc.actual.pos), moved = gcKm(fc.start.pos, fc.actual.pos);
-  const css = c => '#' + c.toString(16).padStart(6, '0');
-  const rows = [[`<span class="dot" style="background:var(--accent)"></span>Real pole, 2025`, fmtLatLon(...fc.actual.pos)],
-    [`<span class="dot" style="background:var(--you)"></span>Your forecast`, `${you.toFixed(0)} km off`],
-    ...fc.forecasts.map((f, i) => [`<span class="dot" style="background:${css(FC_COLORS[i])}"></span>${f.label}`, `${f.km_from_actual.toFixed(0)} km off`])];
-  $('results').innerHTML = `<table class="res">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
-    <p class="hint">The pole moved ${moved.toFixed(0)} km from 2020 to 2025. The 2019 forecasts assumed the field at the top of the core would keep changing at its 2019 rate. Drag the slider past 2025 to see where the pole went next.</p>`;
-  $('results').hidden = false;
-}
-
-// tap or click on the globe to place the forecast (step 4, surface view)
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let downAt = null;
-renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', e => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
-  const forecasting = mode === 'm1' && m1.done.indexOf(false) === 3 && view === 'surface';
-  const tapping = mode === 'm2' && m2.done.indexOf(false) === 2 && view === 'core';
-  if (!forecasting && !tapping) return;
-  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObject(globe)[0];
-  if (!hit) return;
-  if (forecasting) setForecast(...latlon(hit.point)); else tapCore(...latlon(hit.point));
-});
-
-$('d2lGo').onclick = () => {
-  const u = normalizeUser($('d2l').value);
-  if (u.length < 2) { $('codeOut').innerHTML = '<p class="warn">Type your D2L username first.</p>'; return; }
-  const code = certCode(CONFIG.codePrefix, CONFIG.codeSecret, u, CONFIG.points, dayKey(new Date()));
-  $('codeOut').innerHTML = `<p class="hint">Your code for <b>${u}</b>:</p><div class="code">${code}</div><p class="hint">Enter your D2L username and this code in the Core Shadows assignment in D2L.</p>`;
-  lastCode = { user: u, code, day: dayKey(new Date()) };
-  $('summaryBox').hidden = false; $('sumMsg').textContent = '';
-};
-let lastCode = null;
-const Q2 = { grew: 'grew', shrank: 'shrank', same: 'stayed the same size', west: 'west', east: 'east', none: 'nowhere' };
-function summaryText() {
-  const L = ['Core Shadows: completion summary'];
-  if (lastCode) L.push(`D2L username: ${lastCode.user}`, `Date: ${lastCode.day}`, `Completion code: ${lastCode.code} (${CONFIG.points} points)`);
-  L.push('', 'MODULE 1: THE POLE');
-  if (m1.fc) {
-    L.push(`My 2025 forecast: ${fmtLatLon(...m1.fc)}`, `Real pole in 2025: ${fmtLatLon(...fc.actual.pos)}`,
-      `My forecast was ${gcKm(m1.fc, fc.actual.pos).toFixed(0)} km off.`);
-    fc.forecasts.forEach(f => L.push(`${f.label} was ${f.km_from_actual.toFixed(1)} km off.`));
-  }
-  L.push(`Which lobe is winning, and why the pole moves: ${m1.ans3 || '(no answer saved)'}`);
-  L.push('', 'MODULE 2: THE WEAK SPOT');
-  if (m2.q2[0]) L.push(`From 1999 to 2025 the weak spot ${Q2[m2.q2[0]]} and its center moved ${Q2[m2.q2[1]]}.`);
-  if (m2.tap) L.push(`Reversed patch I tapped on the core: ${fmtLatLon(...m2.tap)}`);
-  L.push(`How the reversed patches weaken the field above them: ${m2.ans4 || '(no answer saved)'}`);
-  return L.join('\n') + '\n';
-}
-$('copySum').onclick = async () => {
-  const t = summaryText();
-  try { await navigator.clipboard.writeText(t); $('sumMsg').textContent = 'Copied. Paste it into the D2L submission box.'; }
-  catch (e) {
-    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
-    ta.remove();
-    $('sumMsg').textContent = ok ? 'Copied. Paste it into the D2L submission box.' : 'This browser blocked copying. Use Download summary instead.';
-  }
-};
-$('dlSum').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([summaryText()], { type: 'text/plain' }));
-  a.download = `core-shadows-${lastCode ? lastCode.user : 'summary'}.txt`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  $('sumMsg').textContent = 'Downloaded. If nothing appeared, open the page in its own tab and try again.';
-};
-function resetM1() {
-  Object.keys(m1).forEach(k => delete m1[k]); Object.assign(m1, NEW_M1());
-  $('ans3').value = ''; $('hint3').textContent = '';
-  $('fcInfo').textContent = 'No forecast yet.';
-  $('results').innerHTML = ''; $('results').hidden = true;
-  clearCode(); save(); setMode('m1');
-}
-$('restart1').onclick = resetM1;
-
-// ---------- mode, view and time controls
-function setMode(m) {
-  mode = m;
-  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  $('m1').hidden = m !== 'm1'; $('m2').hidden = m !== 'm2';
-  $('exploreInfo').hidden = m !== 'explore'; $('saaInfo').hidden = m === 'm1';
-  if (m === 'm1') { if (!revealed()) { idx = Math.min(idx, I2020); if (m1.done.indexOf(false) <= 1) idx = T.indexOf(1999); } placeCamera(55, -95, OVERVIEW()); }
-  if (m === 'm2') { if (!m2.done[0]) { idx = 0; view = 'surface'; } placeCamera(-25, -30, OVERVIEW()); }
-  stepState(); draw();
-}
-document.querySelectorAll('#modes button').forEach(b => b.onclick = () => !b.disabled && setMode(b.dataset.mode));
-slider.addEventListener('input', () => { idx = +slider.value; draw(); });
-$('vSurface').onclick = () => { view = 'surface'; draw(); };
-$('vCore').onclick = () => { view = 'core'; draw(); };
-const playBtn = $('play');
-playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '❚❚' : '▶'; if (playing && idx >= maxIdx()) idx = 0; };
-addEventListener('resize', layout);
-
-// ---------- benchmark (Auto)
-const frameTimes = []; let measuring = false;
-async function benchmark() {
-  setTier('medium'); measuring = true; frameTimes.length = 0;
-  $('gfx').textContent = 'Checking graphics…';
-  const t0 = performance.now();
-  while (frameTimes.length < 60 && performance.now() - t0 < 5000) await new Promise(r => setTimeout(r, 50));
-  measuring = false;
-  const s = [...frameTimes].sort((a, b) => a - b), ms = s.length ? s[Math.floor(s.length / 2)] : 99;
-  let pick = 'medium';
-  if (ms < 20 && lastComputeMs < 45) pick = 'high';
-  else if (ms > 34 || lastComputeMs > 120) pick = 'low';
-  if (S.tier === 'auto') setTier(pick);
-  status();
-}
-let fps = 0;
-const status = () => { $('gfx').textContent = `${TIERS[tierKey].label}${S.tier === 'auto' ? ' (auto)' : ''} · ${fps ? fps.toFixed(0) + ' fps · ' : ''}field update ${lastComputeMs.toFixed(0)} ms`; };
-
-// ---------- start
-setTier(params.get('tier') && TIERS[params.get('tier')] ? (S.tier = params.get('tier')) : (S.tier !== 'auto' && TIERS[S.tier] ? S.tier : 'medium'));
-placeCamera(+(params.get('clat') ?? 55), +(params.get('clon') ?? -95), +(params.get('dist') ?? OVERVIEW()));
-setMode(['m1', 'm2'].includes(params.get('mode')) ? params.get('mode') : 'explore');
-if (m1.fc) setForecast(...m1.fc);
-if (S.tier === 'auto') benchmark(); else status();
-
-let lastStep = 0, lastT = performance.now(), fAcc = 0, fN = 0, lowSince = 0;
-renderer.setAnimationLoop(time => {
-  const dt = time - lastT; lastT = time;
-  if (measuring) frameTimes.push(dt);
-  fAcc += dt; fN++; if (fAcc > 500) { fps = fN * 1000 / fAcc; fAcc = 0; fN = 0; status(); }
-  if (playing && time - lastStep > 120) {
-    lastStep = time; idx = Math.min(maxIdx(), idx + 1); draw();
-    if (idx === maxIdx()) { playing = false; playBtn.textContent = '▶'; }
-    // Auto steps down if playing stays under 20 fps for 4 s
-    if (S.tier === 'auto' && fps > 0 && fps < 20) { lowSince += 120; if (lowSince > 4000 && ORDER.indexOf(tierKey) > 0) { lowSince = 0; setTier(ORDER[ORDER.indexOf(tierKey) - 1]); } } else lowSince = 0;
-  }
-  // markers keep a constant size on screen
-  for (const d of allDots) { d.scale.setScalar(Math.max(0.0012, 0.0065 * camera.position.distanceTo(d.position))); }
-  controls.update();
-  renderer.render(scene, camera);
-});
-const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
-$('iframeNote').hidden = !inIframe; $('newTab').href = location.href.split('#')[0];
-$('chkGo').onclick = () => {
-  const u = normalizeUser($('chkUser').value), code = $('chkCode').value.trim().toUpperCase().replace(/\s+/g, '');
-  if (u.length < 2 || !code) { $('chkOut').textContent = 'Type a username and a code.'; return; }
-  const d = new Date();
-  for (let k = 0; k < 366; k++, d.setDate(d.getDate() - 1)) {
-    if (certCode(CONFIG.codePrefix, CONFIG.codeSecret, u, CONFIG.points, dayKey(d)) === code) {
-      $('chkOut').textContent = `Valid: ${u} finished both modules on ${dayKey(d)} (${CONFIG.points} points).`; return;
-    }
-  }
-  $('chkOut').textContent = `Not valid for ${u}. Check the spelling of the username, and that the code starts with ${CONFIG.codePrefix}-.`;
-};
-window.__screen = (lat, lon, r = 1) => { const v = xyz(lat, lon, r).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };  // used by the automated test
-window.__ready = true;
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

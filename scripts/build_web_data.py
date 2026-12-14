@@ -36,9 +36,9 @@ for t in times:
     g, h = model.at(t, NMAX)
     row = []
     for n in range(1, NMAX + 1):
-        row.append(round(float(g[n, 0]), 1))
+        row.append(round(float(g[n, 0]), 2))
         for m in range(1, n + 1):
-            row += [round(float(g[n, m]), 1), round(float(h[n, m]), 1)]
+            row += [round(float(g[n, m]), 2), round(float(h[n, m]), 2)]
     coeffs.append(row)
     north.append(dip_pole(g, h, north=True))
     south.append(dip_pole(g, h, north=False))

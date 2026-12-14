@@ -11,7 +11,7 @@ Run from the repository root:
     python scripts/data_check.py
 Writes data/pole_track.csv, data/core_and_saa_metrics.csv and two PNGs in figures/.
 
-Needs: numpy, pandas, matplotlib, ppigrf (>= 2.2, which bundles IGRF14.shc), basemap.
+Needs: requirements-figures.txt (numpy, pandas, ppigrf 2.2, which bundles IGRF14.shc, matplotlib, basemap).
 """
 from pathlib import Path
 
@@ -29,33 +29,16 @@ DATA, FIGS = ROOT / "data", ROOT / "figures"
 DATA.mkdir(exist_ok=True)
 FIGS.mkdir(exist_ok=True)
 
-A = 6371.2   # IGRF reference radius, km
-RC = 3485.0  # core-mantle boundary radius, km
 NMAX = 13
 
-# ---------------------------------------------------------------- IGRF-14 coefficients
-shc = Path(ppigrf.__file__).with_name("IGRF14.shc")
-lines = [l for l in shc.read_text().splitlines() if not l.startswith("#")]
-EPOCHS = np.array(lines[1].split(), float)
-G = np.zeros((len(EPOCHS), NMAX + 1, NMAX + 1))
-H = np.zeros_like(G)
-for line in lines[2:]:
-    p = line.split()
-    if len(p) < 3:
-        continue
-    n, m, v = int(p[0]), int(p[1]), np.array(p[2:], float)
-    if m >= 0:
-        G[:, n, m] = v
-    else:
-        H[:, n, -m] = v
+# The field math is shared with the globe's build scripts (scripts/geofield.py), so this check tests the same code.
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from geofield import A, RC, SHCModel, field as _field, great_circle_km, dip_pole as _dip_pole  # noqa: E402
 
-
-def coeffs(t):
-    """Gauss coefficients at decimal year t: straight line between IGRF's 5-year models
-    (2025-2030 is IGRF-14's official forecast)."""
-    i = min(np.searchsorted(EPOCHS, t, "right") - 1, len(EPOCHS) - 2)
-    f = (t - EPOCHS[i]) / (EPOCHS[i + 1] - EPOCHS[i])
-    return G[i] + f * (G[i + 1] - G[i]), H[i] + f * (H[i + 1] - H[i])
+# IGRF-14 coefficients, read from the file that ppigrf ships; straight lines between IGRF's 5-year models
+# (2025-2030 is IGRF-14's official forecast)
+IGRF = SHCModel(Path(ppigrf.__file__).with_name("IGRF14.shc"))
 
 
 def nmax_at(t):
@@ -63,73 +46,20 @@ def nmax_at(t):
     return 13 if t >= 2000 else 10
 
 
-def legendre(theta, n_max):
-    """Schmidt semi-normalized associated Legendre functions P[n, m](cos theta)."""
-    c, s = np.cos(theta), np.sin(theta)
-    P = np.zeros((n_max + 1, n_max + 1) + theta.shape)
-    P[0, 0] = 1.0
-    for n in range(1, n_max + 1):
-        P[n, n] = s if n == 1 else np.sqrt((2 * n - 1) / (2 * n)) * s * P[n - 1, n - 1]
-        for m in range(n):
-            prev2 = np.sqrt((n - 1) ** 2 - m ** 2) * P[n - 2, m] if n >= 2 else 0.0
-            P[n, m] = ((2 * n - 1) * c * P[n - 1, m] - prev2) / np.sqrt(n * n - m * m)
-    return P
-
-
 def field(t, r, lat, lon, n_max):
-    """Geocentric Br, Btheta, Bphi in nT at radius r (km)."""
-    g, h = coeffs(t)
-    th = np.radians(90.0 - np.asarray(lat, float))
-    ph = np.radians(np.asarray(lon, float))
-    d = 1e-6
-    P = legendre(th, n_max)
-    dP = (legendre(th + d, n_max) - legendre(th - d, n_max)) / (2 * d)
-    Br, Bt, Bp = (np.zeros(th.shape) for _ in range(3))
-    for n in range(1, n_max + 1):
-        k = (A / r) ** (n + 2)
-        for m in range(n + 1):
-            cm, sm = np.cos(m * ph), np.sin(m * ph)
-            gh = g[n, m] * cm + h[n, m] * sm
-            Br += (n + 1) * k * gh * P[n, m]
-            Bt += -k * gh * dP[n, m]
-            Bp += k * m * (g[n, m] * sm - h[n, m] * cm) * P[n, m]
-    return Br, Bt, Bp / np.sin(th)
+    """Geocentric Br, Btheta, Bphi in nT at radius r (km), from IGRF-14 truncated at degree n_max."""
+    g, h = IGRF.at(t, n_max)
+    return _field(g, h, r, lat, lon)
 
 
 def br_only(t, r, lat, lon, n_max):
-    g, h = coeffs(t)
-    th, ph = np.radians(90.0 - lat), np.radians(lon)
-    P = legendre(th, n_max)
-    Br = np.zeros(th.shape)
-    for n in range(1, n_max + 1):
-        k = (A / r) ** (n + 2)
-        for m in range(n + 1):
-            Br += (n + 1) * k * (g[n, m] * np.cos(m * ph) + h[n, m] * np.sin(m * ph)) * P[n, m]
-    return Br
-
-
-def great_circle_km(lat1, lon1, lat2, lon2, R=A):
-    p1, p2, dl = np.radians(lat1), np.radians(lat2), np.radians(lon2 - lon1)
-    return 2 * R * np.arcsin(np.sqrt(np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2))
+    return field(t, r, lat, lon, n_max)[0]
 
 
 def dip_pole(t):
     """North dip pole: where the horizontal field is zero, on a geocentric sphere."""
-    n_max = nmax_at(t)
-    la, lo = np.meshgrid(np.arange(75, 89.95, 0.1), np.arange(-180, 180, 0.5), indexing="ij")
-    _, bt, bp = field(t, A, la, lo, n_max)
-    i = np.unravel_index(np.argmin(np.hypot(bt, bp)), la.shape)
-    la0, lo0 = la[i], lo[i]
-    for span, step in ((0.3, 0.01), (0.02, 0.0005)):
-        stretch = 1.0 / max(np.cos(np.radians(la0)), 0.02)
-        la_, lo_ = np.meshgrid(np.arange(la0 - span, la0 + span, step),
-                               np.arange(lo0 - 8 * span * stretch, lo0 + 8 * span * stretch, step * stretch),
-                               indexing="ij")
-        la_ = np.clip(la_, -89.999, 89.999)
-        _, bt, bp = field(t, A, la_, lo_, n_max)
-        i = np.unravel_index(np.argmin(np.hypot(bt, bp)), la_.shape)
-        la0, lo0 = la_[i], lo_[i]
-    return la0, ((lo0 + 180) % 360) - 180
+    g, h = IGRF.at(t, nmax_at(t))
+    return _dip_pole(g, h)
 
 
 # ---------------------------------------------------------------- pole track

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use Core Shadows in teaching or research, please cite it as below."
+title: "Core Shadows: an interactive globe linking north magnetic pole drift and the South Atlantic Anomaly to the top of Earth's core"
+type: software
+authors:
+  - family-names: Picione
+    given-names: John
+    orcid: "https://orcid.org/0009-0007-9182-9664"
+    affiliation: "Department of Biological and Physical Sciences, Daytona State College"
+repository-code: "https://github.com/NeoGio73/core-shadows"
+url: "https://neogio73.github.io/core-shadows/"
+license: MIT
+version: "0.3.0"
+keywords:
+  - geomagnetism
+  - South Atlantic Anomaly
+  - north magnetic pole
+  - earth science education
+  - general education
+  - three.js
+  - WebGL

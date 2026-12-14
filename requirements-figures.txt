@@ -1,0 +1,4 @@
+# Only for the static check figures drawn by scripts/data_check.py
+-r requirements.txt
+matplotlib==3.10.9
+basemap==2.0.0
