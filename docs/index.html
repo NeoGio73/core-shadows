@@ -157,6 +157,12 @@
     <input type="text" id="d2l" autocomplete="off" spellcheck="false">
     <button class="btn" id="d2lGo" style="margin-top:6px">Show my code</button>
     <div id="codeOut"></div>
+    <div id="summaryBox" hidden>
+      <p class="hint">Save a copy of your work: your forecast, your answers and your code.</p>
+      <button class="btn" id="copySum">Copy summary</button>
+      <button class="btn" id="dlSum">Download summary (.txt)</button>
+      <p class="hint" id="sumMsg"></p>
+    </div>
     <p class="warn" id="codeWarn">Test build: this code is not registered in the instructor's checker yet.</p>
   </div>
   <p class="hint" id="codeTodo" hidden></p>
@@ -209,7 +215,7 @@ import { certCode, dayKey, normalizeUser } from './code.js';
 const CONFIG = {
   codePrefix: 'CS',
   codeSecret: '0B45lC9H8tBOADbYWBIKfIc7',  // ships in the public page, like the other games; add CS + this secret to the private checker
-  codeRegistered: false,                   // true once CS and this secret are in the instructor's checker (hides the warning)
+  codeRegistered: true,                    // false shows a test-build warning under the code; set false in a fork until its own secret is in use
   points: 6,                               // extra-credit points for finishing both modules
 };
 
@@ -577,7 +583,16 @@ document.querySelectorAll('#mythQ button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#mythQ button').forEach(x => x.classList.toggle('on', x === b));
   $('mythA').hidden = false;
 });
-$('restart2').onclick = () => { S.m2 = NEW_M2(); save(); location.reload(); };
+function clearCode() { $('codeOut').innerHTML = ''; $('summaryBox').hidden = true; $('sumMsg').textContent = ''; lastCode = null; }
+function resetM2() {
+  Object.keys(m2).forEach(k => delete m2[k]); Object.assign(m2, NEW_M2());
+  $('q2a').value = ''; $('q2b').value = ''; $('ans4').value = '';
+  ['hint2', 'hint3b', 'hint4'].forEach(id => $(id).textContent = '');
+  $('myth').open = false; $('mythA').hidden = true;
+  document.querySelectorAll('#mythQ button').forEach(x => x.classList.remove('on'));
+  clearCode(); save(); setMode('m2');
+}
+$('restart2').onclick = resetM2;
 
 $('ans3').value = m1.ans3;
 $('save3').onclick = () => {
@@ -627,8 +642,53 @@ $('d2lGo').onclick = () => {
   if (u.length < 2) { $('codeOut').innerHTML = '<p class="warn">Type your D2L username first.</p>'; return; }
   const code = certCode(CONFIG.codePrefix, CONFIG.codeSecret, u, CONFIG.points, dayKey(new Date()));
   $('codeOut').innerHTML = `<p class="hint">Your code for <b>${u}</b>:</p><div class="code">${code}</div><p class="hint">Enter your D2L username and this code in the Core Shadows assignment in D2L.</p>`;
+  lastCode = { user: u, code, day: dayKey(new Date()) };
+  $('summaryBox').hidden = false; $('sumMsg').textContent = '';
 };
-$('restart1').onclick = () => { S.m1 = NEW_M1(); save(); location.reload(); };
+let lastCode = null;
+const Q2 = { grew: 'grew', shrank: 'shrank', same: 'stayed the same size', west: 'west', east: 'east', none: 'nowhere' };
+function summaryText() {
+  const L = ['Core Shadows: completion summary'];
+  if (lastCode) L.push(`D2L username: ${lastCode.user}`, `Date: ${lastCode.day}`, `Completion code: ${lastCode.code} (${CONFIG.points} points)`);
+  L.push('', 'MODULE 1: THE POLE');
+  if (m1.fc) {
+    L.push(`My 2025 forecast: ${fmtLatLon(...m1.fc)}`, `Real pole in 2025: ${fmtLatLon(...fc.actual.pos)}`,
+      `My forecast was ${gcKm(m1.fc, fc.actual.pos).toFixed(0)} km off.`);
+    fc.forecasts.forEach(f => L.push(`${f.label} was ${f.km_from_actual.toFixed(1)} km off.`));
+  }
+  L.push(`Which lobe is winning, and why the pole moves: ${m1.ans3 || '(no answer saved)'}`);
+  L.push('', 'MODULE 2: THE WEAK SPOT');
+  if (m2.q2[0]) L.push(`From 1999 to 2025 the weak spot ${Q2[m2.q2[0]]} and its center moved ${Q2[m2.q2[1]]}.`);
+  if (m2.tap) L.push(`Reversed patch I tapped on the core: ${fmtLatLon(...m2.tap)}`);
+  L.push(`How the reversed patches weaken the field above them: ${m2.ans4 || '(no answer saved)'}`);
+  return L.join('\n') + '\n';
+}
+$('copySum').onclick = async () => {
+  const t = summaryText();
+  try { await navigator.clipboard.writeText(t); $('sumMsg').textContent = 'Copied. Paste it into the D2L submission box.'; }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    $('sumMsg').textContent = ok ? 'Copied. Paste it into the D2L submission box.' : 'This browser blocked copying. Use Download summary instead.';
+  }
+};
+$('dlSum').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([summaryText()], { type: 'text/plain' }));
+  a.download = `core-shadows-${lastCode ? lastCode.user : 'summary'}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('sumMsg').textContent = 'Downloaded. If nothing appeared, open the page in its own tab and try again.';
+};
+function resetM1() {
+  Object.keys(m1).forEach(k => delete m1[k]); Object.assign(m1, NEW_M1());
+  $('ans3').value = ''; $('hint3').textContent = '';
+  $('fcInfo').textContent = 'No forecast yet.';
+  $('results').innerHTML = ''; $('results').hidden = true;
+  clearCode(); save(); setMode('m1');
+}
+$('restart1').onclick = resetM1;
 
 // ---------- mode, view and time controls
 function setMode(m) {
@@ -669,7 +729,7 @@ const status = () => { $('gfx').textContent = `${TIERS[tierKey].label}${S.tier =
 // ---------- start
 setTier(params.get('tier') && TIERS[params.get('tier')] ? (S.tier = params.get('tier')) : (S.tier !== 'auto' && TIERS[S.tier] ? S.tier : 'medium'));
 placeCamera(+(params.get('clat') ?? 55), +(params.get('clon') ?? -95), +(params.get('dist') ?? OVERVIEW()));
-setMode(params.get('mode') === 'm1' ? 'm1' : 'explore');
+setMode(['m1', 'm2'].includes(params.get('mode')) ? params.get('mode') : 'explore');
 if (m1.fc) setForecast(...m1.fc);
 if (S.tier === 'auto') benchmark(); else status();
 

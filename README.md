@@ -17,9 +17,17 @@ Each module has a numbered procedure beside the 3D view; a step's number turns g
 
 To check a code, open the page's **Instructor: check a completion code** section (at the bottom of the panel), type the student's D2L username and the code; codes from the last 365 days are checked. Inside a D2L frame the page offers **Open in a new tab**, since D2L can block the storage that saves progress.
 
+After the code appears, students can **Copy summary** or **Download summary (.txt)**: their username, code, 2025 forecast and its error, and both written answers, ready to paste or attach in a D2L submission. **Start Module 1 over** and **Start Module 2 over** clear one module and leave the other untouched. Add `?mode=m1` or `?mode=m2` to the address to open a module directly.
+
 In Module 2 a purple line outlines the weak spot (surface field below 32 µT). The globe sits in the part of the screen that the panel leaves free: beside the panel on computers and tablets, above it on phones.
 
 Graphics: Auto measures the device and picks High, Medium or Low, and steps down if playback stays slow; Low computes the field on a 2° grid. Add `?tier=low` to the address to force a setting.
+
+## Using Core Shadows in your own course
+
+Instructors elsewhere can link to the live page and check codes with its built-in **Instructor: check a completion code** panel; nothing needs to be installed. Codes there use the prefix CS and award 6 points.
+
+To change the points or keep your codes separate, fork the repository, change `codePrefix`, `codeSecret` and `points` in the `CONFIG` block near the top of the script in `docs/index.html`, and turn on GitHub Pages for your fork's `docs/` folder. The secret ships inside the page, so anyone who reads the source can make a valid code. The codes are meant for low-stakes credit: they stop casual sharing, because each one works for one username on one day, but they are not proof of work. Set `codeRegistered` to `false` if you want the page to show a test-build warning under each code while you try it out.
 
 ## Data check (December 13, 2026)
 
