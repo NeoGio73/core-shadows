@@ -57,6 +57,17 @@ def scrub(page, lo, hi):
         for (let i = lo; i <= hi; i++) { s.value = String(i); s.dispatchEvent(new Event('input')); } }""", [lo, hi])
 
 
+def click_globe(page, lat, lon, r, changed):
+    """Click the globe at a latitude and longitude; wait for the camera to settle and retry if the click is missed."""
+    for _ in range(4):
+        page.wait_for_timeout(600)
+        page.mouse.click(*page.evaluate(f"window.__screen({lat}, {lon}, {r})"))
+        page.wait_for_timeout(200)
+        if page.evaluate(changed):
+            return
+    raise AssertionError("the click on the globe did not register")
+
+
 def done(page, module):
     return page.evaluate(f"[...document.querySelectorAll('#{module} ol.steps li')].map(l => l.classList.contains('done'))")
 
@@ -69,7 +80,7 @@ def finish_module1(page, by_keyboard=False):
     if by_keyboard:
         page.fill("#fcLat", "85"); page.fill("#fcLon", "140"); page.click("#fcPlace")
     else:
-        page.mouse.click(*page.evaluate("window.__screen(85, 140, 1)"))
+        click_globe(page, 85, 140, 1, "!document.getElementById('lock4').disabled")
     page.click("#lock4"); page.click("#reveal5")
 
 
@@ -83,7 +94,7 @@ def finish_module2(page, by_keyboard=False):
     if by_keyboard:
         page.fill("#tapLat", "-30"); page.fill("#tapLon", "15"); page.click("#tapPlace")
     else:
-        page.mouse.click(*page.evaluate("window.__screen(-30, 15, 3485 / 6371.2)"))
+        click_globe(page, -30, 15, 3485 / 6371.2, "document.getElementById('hint3b').textContent !== ''")
     assert page.inner_text("#hint3b").startswith("Yes")
     page.fill("#ans4", ANSWER2); page.click("#save4")
 
